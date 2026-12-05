@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Домашняя библиотека</title>
+<title>Домашняя библиотека Татьяны</title>
 <style>
   /* ─── токены ─────────────────────────────────────────────────────── */
   :root {
@@ -43,6 +43,26 @@
     --radius: 8px;
     --radius-lg: 14px;
     --radius-cover: 10px;  /* небольшое скругление обложек */
+
+    /* палитра разноцветных букв заголовка */
+    --title-c1: #a6402f;
+    --title-c2: #c9930a;
+    --title-c3: #3d6455;
+    --title-c4: #33557f;
+    --title-c5: #6e4562;
+    --title-c6: #2f6b68;
+    --title-c7: #b0541f;
+
+    --font-title: 'Pribambas', var(--font-display);
+  }
+
+  /* шрифт заголовка: Миша Панфилов, mishapanfilov.ru, бесплатная лицензия */
+  @font-face {
+    font-family: 'Pribambas';
+    src: url('fonts/Pribambas-Regular.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
   }
 
   /* ─── база ───────────────────────────────────────────────────────── */
@@ -76,22 +96,22 @@
     border-bottom: 1px solid var(--border);
   }
   .head-row {
-    display: flex; align-items: baseline; gap: 14px;
-    padding-block: 18px 4px;
+    padding-block: 20px 4px;
+    text-align: center;
   }
-  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand { display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .brand h1 {
-    font-family: var(--font-display);
-    font-size: var(--fs-h1);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.15;
+    font-family: var(--font-title);
+    font-weight: 400;
+    font-size: clamp(30px, 4.6vw, 52px);
+    line-height: 1.1;
+    letter-spacing: 0.005em;
   }
   .brand-sub {
-    font-family: var(--font-mono);
-    font-size: 11.5px;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    font-family: var(--font-title);
+    font-style: italic;
+    font-size: clamp(15px, 2vw, 19px);
+    letter-spacing: 0.02em;
     color: var(--muted);
   }
 
@@ -147,6 +167,7 @@
     display: flex; flex-direction: column; gap: 11px;
     padding: 0; border: 0; background: none;
     text-align: left;
+    min-width: 0;  /* чтобы сетка могла сжимать карточку, а автор обрезался многоточием */
   }
   .card-cover {
     position: relative;
@@ -362,7 +383,7 @@
   <div class="container">
     <div class="head-row">
       <div class="brand">
-        <h1>Домашняя библиотека</h1>
+        <h1 id="site-title">Домашняя библиотека Татьяны</h1>
         <span class="brand-sub">наши детские книги</span>
       </div>
     </div>
@@ -381,6 +402,23 @@
     </div>
   </div>
 </header>
+
+<script>
+/* разноцветные буквы заголовка */
+(function () {
+  var h1 = document.getElementById('site-title');
+  var colors = ['--title-c1', '--title-c2', '--title-c3', '--title-c4', '--title-c5', '--title-c6', '--title-c7'];
+  var text = h1.textContent;
+  var out = '', i = 0;
+  for (var k = 0; k < text.length; k++) {
+    var ch = text.charAt(k);
+    if (ch === ' ') { out += ' '; continue; }
+    out += '<span style="color:var(' + colors[i % colors.length] + ')">' + ch + '</span>';
+    i++;
+  }
+  h1.innerHTML = out;
+})();
+</script>
 
 <main class="container" data-od-id="shelf">
   <div class="toolbar">
