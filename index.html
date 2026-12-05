@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="ru" data-zcode-design>
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Домашняя библиотека</title>
+<style>
+  /* ─── токены ─────────────────────────────────────────────────────── */
+  :root {
+    --bg:      #ffffff;   /* белый фон по заданию */
+    --surface: #ffffff;
+    --fg:      #211d19;
+    --muted:   #6f675e;
+    --border:  #e8e2d9;
+    --accent:  #a6402f;   /* один акцент: кирпично-красный, книжный */
+
+    --accent-soft: color-mix(in oklch, var(--accent) 12%, transparent);
+    --fg-soft:     color-mix(in oklch, var(--fg) 6%, transparent);
+
+    /* палитра обложек — это содержимое (книги), не интерфейс */
+    --c-brick:  #a6402f;
+    --c-ochre:  #8a5f1a;
+    --c-indigo: #33557f;
+    --c-pine:   #3d6455;
+    --c-plum:   #6e4562;
+    --c-teal:   #2f6b68;
+    --c-cocoa:  #6b4a36;
+    --c-slate:  #4e5a66;
+    --cov-ink:  #fbf5ec;  /* «бумажный» белый для обложек-заглушек */
+
+    --font-display: 'Iowan Old Style', 'Charter', Georgia, 'Times New Roman', serif;
+    --font-body:    -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    --font-mono:    ui-monospace, 'Cascadia Mono', Consolas, Menlo, monospace;
+
+    --fs-h1: 23px;
+    --fs-h2: 26px;
+    --fs-body: 15.5px;
+
+    --gap-sm: 12px;
+    --container: 1280px;
+    --gutter: 28px;
+
+    --radius: 8px;
+    --radius-lg: 14px;
+    --radius-cover: 10px;  /* небольшое скругление обложек */
+  }
+
+  /* ─── база ───────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: var(--fs-body);
+    line-height: 1.55;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+  svg { display: block; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; }
+  p { margin: 0; text-wrap: pretty; }
+  [hidden] { display: none !important; }
+
+  .container { max-width: var(--container); margin-inline: auto; padding-inline: var(--gutter); }
+
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+
+  /* ─── шапка ──────────────────────────────────────────────────────── */
+  .site-head {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in oklch, var(--bg) 94%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .head-row {
+    display: flex; align-items: baseline; gap: 14px;
+    padding-block: 18px 4px;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .brand h1 {
+    font-family: var(--font-display);
+    font-size: var(--fs-h1);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+  }
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* ─── поиск ──────────────────────────────────────────────────────── */
+  .searchwrap { position: relative; padding-block: 10px 16px; }
+  .searchwrap .lens {
+    position: absolute; left: 15px; top: 50%;
+    width: 17px; height: 17px;
+    transform: translateY(calc(-50% + 8px));
+    color: var(--muted);
+    pointer-events: none;
+  }
+  #q {
+    width: 100%;
+    padding: 12px 44px 12px 44px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    font: inherit;
+    font-size: 15px;
+    color: var(--fg);
+  }
+  #q::placeholder { color: var(--muted); }
+  #q:focus { outline: 3px solid var(--accent-soft); border-color: var(--accent); }
+  #q-clear {
+    position: absolute; right: 7px; top: 50%;
+    transform: translateY(calc(-50% + 8px));
+    width: 30px; height: 30px;
+    display: grid; place-items: center;
+    border: 0; border-radius: 999px;
+    background: transparent; color: var(--muted);
+  }
+  #q-clear:hover { background: var(--fg-soft); color: var(--fg); }
+  .toolbar {
+    display: flex; justify-content: space-between; align-items: center;
+    gap: var(--gap-sm); padding-bottom: 18px;
+  }
+  .count { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+
+  /* ─── полка: 5 в ряд на десктопе ─────────────────────────────────── */
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 34px 24px;
+    padding-block: 8px 64px;
+  }
+  @media (max-width: 1200px) { .shelf { grid-template-columns: repeat(4, 1fr); } }
+  @media (max-width: 960px)  { .shelf { grid-template-columns: repeat(3, 1fr); gap: 28px 18px; } }
+  @media (max-width: 640px)  { .shelf { grid-template-columns: repeat(2, 1fr); gap: 24px 14px; } }
+
+  /* ─── карточка: обложка → название → автор ───────────────────────── */
+  .card {
+    display: flex; flex-direction: column; gap: 11px;
+    padding: 0; border: 0; background: none;
+    text-align: left;
+  }
+  .card-cover {
+    position: relative;
+    width: 100%; aspect-ratio: 2 / 3;
+    border-radius: var(--radius-cover);
+    overflow: hidden;
+    background: var(--cov, var(--c-slate));
+    box-shadow: 0 1px 3px color-mix(in oklch, var(--fg) 22%, transparent);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+  .card:hover .card-cover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 26px -10px color-mix(in oklch, var(--fg) 45%, transparent);
+  }
+  .card:active .card-cover { transform: translateY(-1px); }
+
+  .icov { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* обложка-заглушка: цвет + орнамент */
+  .tcov {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--cov-ink);
+  }
+  .tcov::before {
+    content: '';
+    position: absolute; inset: 8px;
+    border: 1px solid color-mix(in oklch, var(--cov-ink) 45%, transparent);
+    border-radius: 4px;
+  }
+  .tcov svg { width: 44px; height: 44px; opacity: 0.95; }
+
+  /* бейдж номера книги в серии */
+  .cov-badge {
+    position: absolute; top: 8px; left: 8px; z-index: 2;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--cov-ink);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 9px; letter-spacing: 0.07em; text-transform: uppercase;
+    box-shadow: 0 1px 2px color-mix(in oklch, var(--fg) 25%, transparent);
+  }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 15px; font-weight: 600;
+    line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.6em;
+  }
+  .card-author {
+    font-size: 12.5px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    margin-top: -4px;
+  }
+
+  /* ─── пустой результат ───────────────────────────────────────────── */
+  .empty { text-align: center; padding: 72px 20px 96px; }
+  .empty svg { width: 40px; height: 40px; margin: 0 auto 16px; color: var(--muted); }
+  .empty h2 { font-family: var(--font-display); font-size: 22px; margin-bottom: 6px; }
+  .empty p { color: var(--muted); margin-bottom: 22px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: transparent; color: var(--fg);
+    font-size: 14.5px; font-weight: 500;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .btn:hover { border-color: var(--fg); }
+
+  /* ─── попап книги ────────────────────────────────────────────────── */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50;
+    display: grid; place-items: center;
+    padding: 20px;
+    background: color-mix(in oklch, var(--fg) 42%, transparent);
+    opacity: 0;
+    transition: opacity 0.16s ease;
+    overscroll-behavior: contain;
+  }
+  .overlay.show { opacity: 1; }
+  .dialog {
+    position: relative;
+    width: min(760px, 100%);
+    max-height: min(86vh, 720px);
+    overflow: auto;
+    display: grid; grid-template-columns: 204px 1fr; gap: 28px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 30px 30px 28px 26px;
+    box-shadow: 0 24px 60px -18px color-mix(in oklch, var(--fg) 55%, transparent);
+    transform: scale(0.97) translateY(6px);
+    transition: transform 0.16s ease;
+  }
+  .overlay.show .dialog { transform: none; }
+  .dlg-close {
+    position: absolute; top: 12px; right: 12px;
+    width: 40px; height: 40px;
+    display: grid; place-items: center;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface); color: var(--muted);
+    z-index: 3;
+  }
+  .dlg-close:hover { background: var(--fg-soft); color: var(--fg); }
+  .dlg-cover { width: 100%; max-width: 204px; }
+  .dlg-cover .card-cover { transition: none; }
+  .dlg-cover .tcov svg { width: 52px; height: 52px; }
+
+  .dlg-body { min-width: 0; padding-right: 26px; }
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+    min-height: 13px;
+  }
+  .dlg-title {
+    font-family: var(--font-display);
+    font-size: var(--fs-h2); line-height: 1.18;
+    letter-spacing: -0.01em;
+    margin-bottom: 6px;
+  }
+  .dlg-authors { font-size: 15px; color: var(--muted); margin-bottom: 18px; }
+  .dlg-meta {
+    display: flex; flex-wrap: wrap; gap: 10px 26px;
+    margin: 0 0 18px; padding: 14px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .dlg-meta div { min-width: 92px; }
+  .dlg-meta dt {
+    font-family: var(--font-mono); font-size: 10px;
+    letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 2px;
+  }
+  .dlg-meta dd { margin: 0; font-size: 14.5px; }
+  .dlg-anno { font-size: 15px; line-height: 1.6; max-width: 58ch; }
+
+  .dlg-series { margin-top: 22px; }
+  .dlg-series h3 {
+    font-size: 13px; font-weight: 600; letter-spacing: 0.02em;
+    margin-bottom: 12px;
+  }
+  .mini-row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .mini {
+    display: flex; flex-direction: column; gap: 7px;
+    width: 92px; flex: none;
+    padding: 0; border: 0; background: none;
+    text-align: left;
+  }
+  .mini-cover {
+    position: relative;
+    width: 100%; aspect-ratio: 2 / 3;
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--cov, var(--c-slate));
+    box-shadow: 0 1px 2px color-mix(in oklch, var(--fg) 20%, transparent);
+    transition: transform 0.15s ease;
+  }
+  .mini:hover .mini-cover { transform: translateY(-3px); }
+  .mini-cover .tcov svg { width: 26px; height: 26px; }
+  .mini-badge {
+    position: absolute; top: 5px; left: 5px; z-index: 2;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: var(--cov-ink);
+    color: var(--fg);
+    font-family: var(--font-mono);
+    font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase;
+  }
+  .mini-title {
+    font-size: 10.5px; line-height: 1.3; color: var(--fg);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.6em;
+  }
+
+  /* ─── подвал ─────────────────────────────────────────────────────── */
+  .pagefoot {
+    border-top: 1px solid var(--border);
+    padding-block: 22px;
+    font-size: 13px; color: var(--muted);
+  }
+  .pagefoot .row-between {
+    display: flex; justify-content: space-between; gap: var(--gap-sm); flex-wrap: wrap;
+  }
+
+  /* ─── адаптив ────────────────────────────────────────────────────── */
+  @media (max-width: 719px) {
+    .dialog {
+      grid-template-columns: 1fr;
+      gap: 18px; padding: 24px 20px 22px;
+      max-height: 88vh;
+    }
+    .dlg-cover { max-width: 132px; margin-inline: auto; }
+    .dlg-body { padding-right: 0; }
+    .card-title { font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+    .card:hover .card-cover, .mini:hover .mini-cover { transform: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-head" data-od-id="header">
+  <div class="container">
+    <div class="head-row">
+      <div class="brand">
+        <h1>Домашняя библиотека</h1>
+        <span class="brand-sub">наши детские книги</span>
+      </div>
+    </div>
+    <div class="searchwrap">
+      <svg class="lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>
+      </svg>
+      <input id="q" type="search" autocomplete="off"
+             placeholder="Название, автор или серия — например: «поттер» или «Линдгрен»"
+             aria-label="Поиск по названию, автору и серии" />
+      <button id="q-clear" hidden aria-label="Очистить поиск">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="container" data-od-id="shelf">
+  <div class="toolbar">
+    <span class="count" id="count" aria-live="polite"></span>
+  </div>
+
+  <section class="shelf" id="shelf" aria-label="Книги"></section>
+  <div id="sentinel" aria-hidden="true"></div>
+
+  <section class="empty" id="empty" hidden data-od-id="empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+      <path d="M12 5.5C10 4 7.5 3.5 4.5 4v14c3-.5 5.5 0 7.5 1.5 2-1.5 4.5-2 7.5-1.5V4c-3-.5-5.5 0-7.5 1.5Z"/>
+      <path d="M12 5.5V19.5"/>
+    </svg>
+    <h2>Ничего не нашлось</h2>
+    <p>Попробуйте другое название, автора или имя серии.</p>
+    <button class="btn" id="empty-reset">Показать все книги</button>
+  </section>
+</main>
+
+<footer class="pagefoot" data-od-id="footer">
+  <div class="container row-between">
+    <span>Домашняя библиотека</span>
+    <span>Книг в каталоге: <span id="foot-count"></span></span>
+  </div>
+</footer>
+
+<!-- попап книги -->
+<div class="overlay" id="overlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d-title" data-od-id="dialog">
+    <button class="dlg-close" id="d-close" aria-label="Закрыть">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18"/>
+      </svg>
+    </button>
+    <div class="dlg-cover" id="d-cover" aria-hidden="true"></div>
+    <div class="dlg-body">
+      <p class="eyebrow" id="d-eyebrow"></p>
+      <h2 class="dlg-title" id="d-title"></h2>
+      <p class="dlg-authors" id="d-authors"></p>
+      <dl class="dlg-meta">
+        <div><dt>Издательство</dt><dd id="d-pub"></dd></div>
+        <div><dt>Год</dt><dd id="d-year" class="num"></dd></div>
+        <div><dt>Возраст</dt><dd id="d-age"></dd></div>
+      </dl>
+      <p class="dlg-anno" id="d-anno"></p>
+      <section class="dlg-series" id="d-series" hidden aria-labelledby="d-series-h">
+        <h3 id="d-series-h"></h3>
+        <div class="mini-row" id="d-minis"></div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script>
+/* ─── орнаменты обложек-заглушек ─────────────────────────────────── */
+var MOTIFS = {
+  bolt:   '<path d="M13 2 6.5 13h4.5L10 22l7.5-11h-5L13 2z"/>',
+  comet:  '<circle cx="17" cy="7" r="2.6"/><path d="M14.4 9.2 4.5 19M12.6 6.6 5.4 13.8M17 10.4 9.8 17.6"/>',
+  hat:    '<path d="M12 3.5C10.2 8 8.4 12.5 8.2 17.5M12 3.5c1.8 4.5 3.6 9 3.8 14"/><path d="M5 18h14"/>',
+  lamp:   '<path d="M9.5 9.5h5V19h-5z"/><path d="M12 9.5V7"/><path d="M12 6.2c-.9-.9-.4-2.2.0-2.7.4.5.9 1.8 0 2.7z"/><path d="M8 19h8"/>',
+  crown:  '<path d="M5 18V9.5l3.7 2.8L12 7l3.3 5.3L19 9.5V18"/><path d="M5 18h14"/>',
+  planet: '<circle cx="12" cy="12" r="4.2"/><path d="M3.2 13.2c3.4 2.6 13.8 2.6 17.6-2.4M20.8 10.8C17.4 8.2 7 8.2 3.2 13.2"/>',
+  ball:   '<circle cx="12" cy="12" r="8"/><path d="M4.6 8.7C8 11 16 11 19.4 8.7M4.6 15.3C8 13 16 13 19.4 15.3"/>',
+  house:  '<path d="M5 11.2 12 4.5l7 6.7"/><path d="M6.7 10V19h10.6v-9"/><path d="M10.6 19v-4.6h2.8V19"/>',
+  prop:   '<circle cx="12" cy="12" r="1.7"/><path d="M12 10.2c.3-3.4 2.9-5.2 5.1-4-0.8 2.8-3.4 4-5.1 4Z"/><path d="M13.6 12.9c3.1-1.4 5.9-.2 6.3 2.2-2.9.6-5.5-1-6.3-2.2Z"/><path d="M10.4 12.9c-3.1-1.4-5.9-.2-6.3 2.2 2.9.6 5.5-1 6.3-2.2Z"/>',
+  key:    '<circle cx="8" cy="8" r="3.2"/><path d="M10.3 10.3 19.5 19.5M16 16l2.3-2.3M13 13l2.3-2.3"/>',
+  candy:  '<circle cx="12" cy="12" r="4"/><path d="M8 12 3.8 9.2v5.6zM16 12l4.2-2.8v5.6z"/>'
+};
+function motifSvg(name, cls) {
+  return '<svg class="' + cls + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+         'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+         MOTIFS[name] + '</svg>';
+}
+
+/* ─── рендер карточек ────────────────────────────────────────────── */
+var shelf = document.getElementById('shelf');
+var countEl = document.getElementById('count');
+var emptyEl = document.getElementById('empty');
+var q = document.getElementById('q');
+var qClear = document.getElementById('q-clear');
+
+var BATCH = 15;        /* 3 ряда по 5 — дальше подгрузка при прокрутке */
+var shown = 0;
+var currentList = BOOKS.slice();
+
+function coverInner(b) {
+  if (b.img) return '<img class="icov" src="' + b.img + '" alt="" decoding="async">';
+  return '<span class="tcov">' + motifSvg(b.m, 'tcov-motif') + '</span>';
+}
+function badge(b) {
+  return b.s ? '<span class="cov-badge">кн. ' + b.s[1] + '</span>' : '';
+}
+function cardHtml(b) {
+  return '<button class="card" data-id="' + b.id + '" style="--cov:var(' + b.c + ')">' +
+           '<span class="card-cover">' + coverInner(b) + badge(b) + '</span>' +
+           '<span class="card-title">' + b.t + '</span>' +
+           '<span class="card-author">' + b.a.join(', ') + '</span>' +
+         '</button>';
+}
+
+function plural(n, one, few, many) {
+  if (n % 100 >= 11 && n % 100 <= 14) return many;
+  if (n % 10 === 1) return one;
+  if (n % 10 >= 2 && n % 10 <= 4) return few;
+  return many;
+}
+
+function applyList(reset) {
+  if (reset) { shown = 0; shelf.innerHTML = ''; }
+  var next = currentList.slice(shown, shown + BATCH);
+  shown += next.length;
+  shelf.insertAdjacentHTML('beforeend', next.map(cardHtml).join(''));
+}
+
+function updateChrome(query, total) {
+  countEl.textContent = query
+    ? 'Нашлось: ' + total + ' ' + plural(total, 'книга', 'книги', 'книг')
+    : 'На полке: ' + total + ' ' + plural(total, 'книга', 'книги', 'книг');
+  emptyEl.hidden = total !== 0;
+  shelf.hidden = total === 0;
+  qClear.hidden = !q.value;
+}
+
+/* подгрузка при прокрутке */
+var sentinel = document.getElementById('sentinel');
+function maybeLoadMore() {
+  if (shown >= currentList.length) return;
+  var top = sentinel.getBoundingClientRect().top;
+  if (top - window.innerHeight < 200) applyList(false);
+}
+var io = new IntersectionObserver(function (entries) {
+  if (entries[0].isIntersecting && shown < currentList.length) {
+    applyList(false);
+  }
+}, { rootMargin: '200px 0px' });
+io.observe(sentinel);
+
+/* страховка: событие прокрутки работает даже там, где наблюдатель запаздывает */
+var scrollTid = null;
+window.addEventListener('scroll', function () {
+  if (scrollTid) return;
+  scrollTid = setTimeout(function () { scrollTid = null; maybeLoadMore(); }, 150);
+}, { passive: true });
+
+/* ─── поиск ──────────────────────────────────────────────────────── */
+var norm = function (s) {
+  return s.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
+};
+var haystack = function (b) {
+  return norm(b.t + ' ' + b.a.join(' ') + ' ' + (b.s ? SERIES[b.s[0]] : ''));
+};
+
+function search() {
+  var query = norm(q.value);
+  currentList = query
+    ? BOOKS.filter(function (b) { return haystack(b).indexOf(query) !== -1; })
+    : BOOKS.slice();
+  applyList(true);
+  updateChrome(query, currentList.length);
+}
+
+q.addEventListener('input', search);
+function resetSearch() { q.value = ''; search(); q.focus(); }
+qClear.addEventListener('click', resetSearch);
+document.getElementById('empty-reset').addEventListener('click', resetSearch);
+
+/* ─── попап ──────────────────────────────────────────────────────── */
+var overlay = document.getElementById('overlay');
+var dialog = overlay.querySelector('.dialog');
+var lastOpenerId = null;
+
+function byId(id) {
+  for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i];
+  return null;
+}
+
+function fillDialog(b) {
+  var seriesName = b.s ? SERIES[b.s[0]] : '';
+  document.getElementById('d-eyebrow').textContent =
+    seriesName ? 'Серия «' + seriesName + '» · книга ' + b.s[1] : '';
+  document.getElementById('d-title').textContent = b.t;
+  document.getElementById('d-authors').textContent = b.a.join(', ');
+  document.getElementById('d-pub').textContent = b.pub;
+  document.getElementById('d-year').textContent = b.y;
+  document.getElementById('d-age').textContent = b.age;
+  document.getElementById('d-anno').textContent = b.an;
+
+  document.getElementById('d-cover').innerHTML =
+    '<div class="card-cover" style="--cov:var(' + b.c + ')">' + coverInner(b) + '</div>';
+
+  var seriesBlock = document.getElementById('d-series');
+  var related = b.s
+    ? BOOKS.filter(function (o) { return o.s && o.s[0] === b.s[0] && o.id !== b.id; })
+            .sort(function (x, y) { return x.s[1] - y.s[1]; })
+    : [];
+  seriesBlock.hidden = related.length === 0;
+  if (related.length) {
+    document.getElementById('d-series-h').textContent =
+      'Серия «' + seriesName + '» — ещё ' + related.length + ' ' +
+      plural(related.length, 'книга', 'книги', 'книг') + ' в библиотеке';
+    document.getElementById('d-minis').innerHTML = related.map(function (o) {
+      return '<button class="mini" data-id="' + o.id + '" style="--cov:var(' + o.c + ')" ' +
+             'aria-label="' + o.t + ' — книга ' + o.s[1] + '">' +
+               '<span class="mini-cover">' + coverInner(o) +
+                 '<span class="mini-badge">кн. ' + o.s[1] + '</span></span>' +
+               '<span class="mini-title">' + o.t + '</span>' +
+             '</button>';
+    }).join('');
+  }
+}
+
+function openDialog(id) {
+  var b = byId(id);
+  if (!b) return;
+  lastOpenerId = id;
+  fillDialog(b);
+  overlay.hidden = false;
+  overlay.classList.remove('show');
+  void overlay.offsetWidth; /* фиксируем начальное состояние, чтобы сработала анимация */
+  overlay.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  document.getElementById('d-close').focus();
+}
+
+function closeDialog() {
+  overlay.classList.remove('show');
+  document.body.style.overflow = '';
+  setTimeout(function () { overlay.hidden = true; }, 170);
+  if (lastOpenerId) {
+    var btn = document.querySelector('.card[data-id="' + lastOpenerId + '"]');
+    if (btn) btn.focus();
+    lastOpenerId = null;
+  }
+}
+
+shelf.addEventListener('click', function (e) {
+  var card = e.target.closest('.card');
+  if (card) openDialog(card.dataset.id);
+});
+
+document.getElementById('d-minis').addEventListener('click', function (e) {
+  var mini = e.target.closest('.mini');
+  if (mini) {
+    fillDialog(byId(mini.dataset.id));
+    dialog.scrollTop = 0;
+    document.getElementById('d-close').focus();
+  }
+});
+
+overlay.addEventListener('click', function (e) { if (e.target === overlay) closeDialog(); });
+document.getElementById('d-close').addEventListener('click', closeDialog);
+
+document.addEventListener('keydown', function (e) {
+  if (overlay.hidden) return;
+  if (e.key === 'Escape') { closeDialog(); return; }
+  if (e.key !== 'Tab') return;
+  var f = dialog.querySelectorAll('button');
+  var first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
+/* старт */
+document.getElementById('foot-count').textContent = BOOKS.length;
+applyList(true);
+updateChrome('', BOOKS.length);
+</script>
+</body>
+</html>
