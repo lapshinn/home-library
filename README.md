@@ -2,7 +2,9 @@
 
 Каталог детской домашней библиотеки: обложки, поиск по названию, автору и серии, карточка книги с издательством, годом, возрастом и аннотацией, связанные книги серии.
 
-Сайт статичный и живёт на GitHub Pages: **https://lapshinn.github.io/home-library/**
+Сайт статичный и живёт на GitHub Pages: **https://lapshinn.github.io/** (запасной адрес: [lapshinn.github.io/home-library](https://lapshinn.github.io/home-library/)).
+
+При пуше в `main` сайт автоматически публикуется на оба адреса (GitHub Actions → репозиторий `lapshinn.github.io`).
 
 ## Как устроено
 
