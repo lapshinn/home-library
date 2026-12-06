@@ -267,6 +267,23 @@
   .chip:hover { border-color: var(--fg); }
   .chip.on { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
 
+  /* кнопка раскрытия фильтров */
+  .filter-toggle {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--fg);
+    font-size: 12.5px; line-height: 1.4;
+    cursor: pointer;
+    max-width: 62%;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .filter-toggle svg { width: 13px; height: 13px; flex: none; }
+  .filter-toggle span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filter-toggle:hover { border-color: var(--fg); }
+  .filter-toggle.on { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
+
   /* панель режима выставления */
   .edit-bar {
     position: fixed; left: 50%; bottom: 18px; z-index: 60;
@@ -499,7 +516,17 @@
 </script>
 
 <main class="container" data-od-id="shelf">
-  <div class="filters" id="filters">
+  <div class="toolbar">
+    <span class="count" id="count" aria-live="polite"></span>
+    <button class="filter-toggle" id="f-toggle" type="button" aria-expanded="false" aria-controls="filters">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+        <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/>
+      </svg>
+      <span id="f-toggle-label">Фильтры</span>
+    </button>
+  </div>
+
+  <div class="filters" id="filters" hidden>
     <div class="filter-row">
       <span class="filter-label">Издательство</span>
       <div class="chip-row" id="f-pub" role="group" aria-label="Фильтр по издательству"></div>
@@ -508,10 +535,6 @@
       <span class="filter-label">Год</span>
       <div class="chip-row" id="f-year" role="group" aria-label="Фильтр по году"></div>
     </div>
-  </div>
-
-  <div class="toolbar">
-    <span class="count" id="count" aria-live="polite"></span>
   </div>
 
   <section class="shelf" id="shelf" aria-label="Книги"></section>
@@ -730,10 +753,22 @@ function search() {
   });
   applyList(true);
   updateChrome(query, currentList.length);
+  var names = [];
+  if (fPub) names.push(fPub);
+  if (fYear) names.push(fYear === 'none' ? 'Без года' : fYear);
+  document.getElementById('f-toggle-label').textContent = names.length ? 'Фильтры: ' + names.join(' · ') : 'Фильтры';
+  document.getElementById('f-toggle').classList.toggle('on', names.length > 0);
 }
 
-/* ─── фильтры-чипы ────────────────────────────────────────────────── */
+/* ─── фильтры-чипы: свёрнуты по умолчанию, после выбора сворачиваются ── */
 var fPub = '', fYear = ''; /* '' = все; год: '2024' или 'none' = без года */
+function setFiltersOpen(on) {
+  document.getElementById('filters').hidden = !on;
+  document.getElementById('f-toggle').setAttribute('aria-expanded', on ? 'true' : 'false');
+}
+document.getElementById('f-toggle').addEventListener('click', function () {
+  setFiltersOpen(document.getElementById('filters').hidden);
+});
 function buildChips(rowEl, items, onPick) {
   var html = '<button class="chip on" data-v="" type="button">Все</button>';
   for (var i = 0; i < items.length; i++)
@@ -747,6 +782,7 @@ function buildChips(rowEl, items, onPick) {
     if (wasOn) rowEl.querySelector('.chip[data-v=""]').classList.add('on');
     else chip.classList.add('on');
     onPick(wasOn ? '' : chip.dataset.v);
+    setFiltersOpen(false); /* применили — снова свернули */
   });
 }
 function resetChips(rowId) {
@@ -778,6 +814,7 @@ function resetSearch() {
   q.value = '';
   fPub = fYear = '';
   resetChips('f-pub'); resetChips('f-year');
+  setFiltersOpen(false);
   search(); q.focus();
 }
 qClear.addEventListener('click', resetSearch);
