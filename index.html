@@ -515,6 +515,14 @@ var qClear = document.getElementById('q-clear');
 
 var BATCH = 15;        /* 3 ряда по 5 — дальше подгрузка при прокрутке */
 var shown = 0;
+/* случайный порядок книг при каждом открытии страницы */
+(function shuffleBooks(a) {
+  for (var i = a.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+})(BOOKS);
+
 var currentList = BOOKS.slice();
 
 function coverInner(b) {

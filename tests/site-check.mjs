@@ -97,7 +97,7 @@ for (const f of coversOnDisk) {
   const r = sz.w / sz.h;
   ratios.set(f, r);
   if (sz.w < 380) bad(f + `: ширина ${sz.w}px < 380`);
-  if (r < 0.5 || r > 1.3) bad(f + `: пропорции ${sz.w}x${sz.h} (ratio ${r.toFixed(2)}) вне диапазона 0.5–1.3`);
+  if (r < 0.5 || r > 1.4) bad(f + `: пропорции ${sz.w}x${sz.h} (ratio ${r.toFixed(2)}) вне диапазона 0.5–1.4`); // до 1.4 — очень широкие альбомные издания («Рождественская каша»)
 }
 // широкая обложка (ratio > 0.85) должна идти с fit:'contain' — показ на паспарту
 for (const b of BOOKS) {
