@@ -54,6 +54,8 @@
     --title-c7: #b0541f;
 
     --font-title: 'Pribambas', var(--font-display);
+
+    --mat: #f3efe7;  /* паспарту для широких (альбомных) обложек */
   }
 
   /* шрифт заголовка: Миша Панфилов, mishapanfilov.ru, бесплатная лицензия */
@@ -185,6 +187,15 @@
   .card:active .card-cover { transform: translateY(-1px); }
 
   .icov { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* широкие/квадратные издания: карточка та же 2:3, обложка целиком на паспарту */
+  .card-cover.mat { background: var(--mat); }
+  .card-cover.mat .icov {
+    object-fit: contain;
+    box-shadow: 0 1px 5px color-mix(in oklch, var(--fg) 18%, transparent);  /* граница светлых обложек */
+  }
+  .mini-cover.mat { background: var(--mat); }
+  .mini-cover.mat .icov { object-fit: contain; }
 
   /* обложка-заглушка: цвет + орнамент */
   .tcov {
@@ -515,7 +526,7 @@ function badge(b) {
 }
 function cardHtml(b) {
   return '<button class="card" data-id="' + b.id + '" style="--cov:var(' + b.c + ')">' +
-           '<span class="card-cover">' + coverInner(b) + badge(b) + '</span>' +
+           '<span class="card-cover' + (b.fit ? ' mat' : '') + '">' + coverInner(b) + badge(b) + '</span>' +
            '<span class="card-title">' + b.t + '</span>' +
            '<span class="card-author">' + b.a.join(', ') + '</span>' +
          '</button>';
@@ -609,7 +620,7 @@ function fillDialog(b) {
   document.getElementById('d-anno').textContent = b.an;
 
   document.getElementById('d-cover').innerHTML =
-    '<div class="card-cover" style="--cov:var(' + b.c + ')">' + coverInner(b) + '</div>';
+    '<div class="card-cover' + (b.fit ? ' mat' : '') + '" style="--cov:var(' + b.c + ')">' + coverInner(b) + '</div>';
 
   var seriesBlock = document.getElementById('d-series');
   var related = b.s
@@ -624,7 +635,7 @@ function fillDialog(b) {
     document.getElementById('d-minis').innerHTML = related.map(function (o) {
       return '<button class="mini" data-id="' + o.id + '" style="--cov:var(' + o.c + ')" ' +
              'aria-label="' + o.t + ' — книга ' + o.s[1] + '">' +
-               '<span class="mini-cover">' + coverInner(o) +
+               '<span class="mini-cover' + (o.fit ? ' mat' : '') + '">' + coverInner(o) +
                  '<span class="mini-badge">кн. ' + o.s[1] + '</span></span>' +
                '<span class="mini-title">' + o.t + '</span>' +
              '</button>';
