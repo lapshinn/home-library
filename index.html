@@ -224,6 +224,69 @@
     box-shadow: 0 1px 2px color-mix(in oklch, var(--fg) 25%, transparent);
   }
 
+  /* бейдж оценки книги */
+  .rate-badge {
+    position: absolute; top: 8px; right: 8px; z-index: 2;
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px 3px 7px;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--cov-ink);
+    font-family: var(--font-mono);
+    font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
+    box-shadow: 0 1px 3px color-mix(in oklch, var(--fg) 35%, transparent);
+  }
+  .rate-badge svg { width: 10px; height: 10px; fill: #f0b429; flex: none; }
+
+  /* оценка в попапе: звёзды (в режиме выставления — кликабельные) */
+  .dlg-rate-stars { display: inline-flex; gap: 2px; }
+  .dlg-rate-stars .rs { font-size: 21px; line-height: 1; color: var(--border); padding: 0 1px; }
+  body.edit-on .dlg-rate-stars .rs { cursor: pointer; transition: transform 0.1s ease, color 0.1s ease; }
+  body.edit-on .dlg-rate-stars .rs:hover { transform: scale(1.15); }
+  .dlg-rate-stars .rs.on { color: #f0b429; }
+
+  /* фильтры каталога */
+  .filters { display: grid; gap: 10px; margin-bottom: 8px; }
+  .filter-row { display: flex; align-items: baseline; gap: 12px; }
+  .filter-label {
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 10px; letter-spacing: 0.07em; text-transform: uppercase;
+    color: var(--muted);
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--fg);
+    font-size: 12.5px; line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .chip:hover { border-color: var(--fg); }
+  .chip.on { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
+
+  /* панель режима выставления */
+  .edit-bar {
+    position: fixed; left: 50%; bottom: 18px; z-index: 60;
+    transform: translateX(-50%);
+    display: none; align-items: center; gap: 14px;
+    padding: 10px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: 0 6px 24px color-mix(in oklch, var(--fg) 18%, transparent);
+    font-size: 13.5px; white-space: nowrap;
+  }
+  body.edit-on .edit-bar { display: inline-flex; }
+  .edit-bar .btn { padding: 7px 14px; font-size: 13.5px; }
+  .edit-bar .edit-hint { color: var(--muted); font-size: 12.5px; }
+  @media (max-width: 640px) {
+    .edit-bar { white-space: normal; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); }
+    .edit-bar .edit-hint { display: none; }
+  }
+
   .card-title {
     font-family: var(--font-display);
     font-size: 15px; font-weight: 600;
@@ -321,6 +384,7 @@
     color: var(--muted); margin-bottom: 2px;
   }
   .dlg-meta dd { margin: 0; font-size: 14.5px; }
+  #d-rate svg { width: 13px; height: 13px; fill: #f0b429; vertical-align: -2px; }
   .dlg-anno { font-size: 15px; line-height: 1.6; max-width: 58ch; }
 
   .dlg-series { margin-top: 22px; }
@@ -435,6 +499,17 @@
 </script>
 
 <main class="container" data-od-id="shelf">
+  <div class="filters" id="filters">
+    <div class="filter-row">
+      <span class="filter-label">Издательство</span>
+      <div class="chip-row" id="f-pub" role="group" aria-label="Фильтр по издательству"></div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">Год</span>
+      <div class="chip-row" id="f-year" role="group" aria-label="Фильтр по году"></div>
+    </div>
+  </div>
+
   <div class="toolbar">
     <span class="count" id="count" aria-live="polite"></span>
   </div>
@@ -477,6 +552,7 @@
         <div><dt>Издательство</dt><dd id="d-pub"></dd></div>
         <div><dt>Год</dt><dd id="d-year" class="num"></dd></div>
         <div><dt>Возраст</dt><dd id="d-age"></dd></div>
+        <div id="d-rate-row" hidden><dt>Оценка</dt><dd id="d-rate" class="num"></dd></div>
       </dl>
       <p class="dlg-anno" id="d-anno"></p>
       <section class="dlg-series" id="d-series" hidden aria-labelledby="d-series-h">
@@ -487,7 +563,14 @@
   </div>
 </div>
 
-<script src="data.js?v=202612062352"></script>
+<!-- панель режима выставления оценок (видна только с ?edit=250424) -->
+<div class="edit-bar" id="edit-bar">
+  <span id="edit-count"></span>
+  <span class="edit-hint">оценки — в карточке книги</span>
+  <button class="btn" id="edit-copy" type="button">Скопировать оценки</button>
+</div>
+
+<script src="data.js?v=202612070216"></script>
 <script>
 /* ─── орнаменты обложек-заглушек ─────────────────────────────────── */
 var MOTIFS = {
@@ -518,6 +601,37 @@ var qClear = document.getElementById('q-clear');
 
 var BATCH = 15;        /* 3 ряда по 5 — дальше подгрузка при прокрутке */
 var shown = 0;
+
+/* ─── оценки (1–5) ────────────────────────────────────────────────── */
+var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.4 7 .8-5.2 4.8 1.5 6.9L12 17.5l-6.2 3.4 1.5-6.9L2.1 9.2l7-.8z"/></svg>';
+/* режим выставления — только по секретной закладке; гости всегда в режиме просмотра */
+var EDIT = /(?:^|[?&])edit=250424(?:&|$)/.test(location.search);
+var LS_KEY = 'hl-ratings';
+var LS_RATINGS = (function () {
+  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; }
+  catch (e) { return {}; }
+})();
+function rateOf(b) {
+  /* локальная оценка (в т.ч. черновая из режима выставления) сильнее вшитой */
+  if (Object.prototype.hasOwnProperty.call(LS_RATINGS, b.id)) {
+    var v = LS_RATINGS[b.id];
+    return v >= 1 && v <= 5 ? v : undefined; /* 0 = снята */
+  }
+  return b.r;
+}
+function rateBadgeHtml(b) {
+  var r = rateOf(b);
+  return r ? '<span class="rate-badge">' + STAR + r + '</span>' : '';
+}
+/* кликабельные звёзды оценки в попапе (только в режиме выставления) */
+function rateStarsHtml(b) {
+  var cur = rateOf(b) || 0, html = '<span class="dlg-rate-stars" data-id="' + b.id + '">';
+  for (var i = 1; i <= 5; i++)
+    html += '<span class="rs' + (i <= cur ? ' on' : '') + '" data-r="' + i + '" role="button" tabindex="-1" aria-label="Оценка ' + i + '">★</span>';
+  return html + '</span>';
+}
+if (EDIT) document.body.classList.add('edit-on');
+
 /* случайный порядок книг при каждом открытии страницы */
 (function shuffleBooks(a) {
   for (var i = a.length - 1; i > 0; i--) {
@@ -525,6 +639,9 @@ var shown = 0;
     var t = a[i]; a[i] = a[j]; a[j] = t;
   }
 })(BOOKS);
+/* порядок каталога: оценка по убыванию; внутри одной оценки и без неё —
+   случайный порядок из перемешивания выше (sort стабилен) */
+BOOKS.sort(function (a, b) { return (rateOf(b) || 0) - (rateOf(a) || 0); });
 
 var currentList = BOOKS.slice();
 
@@ -542,7 +659,8 @@ function badge(b) {
 }
 function cardHtml(b) {
   return '<button class="card" data-id="' + b.id + '" style="--cov:var(' + b.c + ')">' +
-           '<span class="card-cover' + (b.fit ? ' mat' : '') + '">' + coverInner(b) + badge(b) + '</span>' +
+           '<span class="card-cover' + (b.fit ? ' mat' : '') + '">' + coverInner(b) + badge(b) +
+             rateBadgeHtml(b) + '</span>' +
            '<span class="card-title">' + b.t + '</span>' +
            '<span class="card-author">' + b.a.join(', ') + '</span>' +
          '</button>';
@@ -602,15 +720,66 @@ var haystack = function (b) {
 
 function search() {
   var query = norm(q.value);
-  currentList = query
-    ? BOOKS.filter(function (b) { return haystack(b).indexOf(query) !== -1; })
-    : BOOKS.slice();
+  currentList = BOOKS.filter(function (b) {
+    if (fPub && b.pub !== fPub) return false;
+    if (fYear) {
+      var noYear = b.y === '—' || b.y == null;
+      if (fYear === 'none' ? !noYear : (noYear || String(b.y) !== fYear)) return false;
+    }
+    return !query || haystack(b).indexOf(query) !== -1;
+  });
   applyList(true);
   updateChrome(query, currentList.length);
 }
 
+/* ─── фильтры-чипы ────────────────────────────────────────────────── */
+var fPub = '', fYear = ''; /* '' = все; год: '2024' или 'none' = без года */
+function buildChips(rowEl, items, onPick) {
+  var html = '<button class="chip on" data-v="" type="button">Все</button>';
+  for (var i = 0; i < items.length; i++)
+    html += '<button class="chip" data-v="' + items[i].v + '" type="button">' + items[i].t + '</button>';
+  rowEl.innerHTML = html;
+  rowEl.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    var wasOn = chip.classList.contains('on');
+    Array.prototype.forEach.call(rowEl.querySelectorAll('.chip'), function (c) { c.classList.remove('on'); });
+    if (wasOn) rowEl.querySelector('.chip[data-v=""]').classList.add('on');
+    else chip.classList.add('on');
+    onPick(wasOn ? '' : chip.dataset.v);
+  });
+}
+function resetChips(rowId) {
+  var row = document.getElementById(rowId);
+  Array.prototype.forEach.call(row.querySelectorAll('.chip'), function (c) {
+    c.classList.toggle('on', c.dataset.v === '');
+  });
+}
+(function initFilters() {
+  var pubCounts = {}, yearCounts = {};
+  BOOKS.forEach(function (b) {
+    pubCounts[b.pub] = (pubCounts[b.pub] || 0) + 1;
+    var k = (b.y === '—' || b.y == null) ? 'none' : String(b.y);
+    yearCounts[k] = (yearCounts[k] || 0) + 1;
+  });
+  var pubs = Object.keys(pubCounts).filter(function (p) { return pubCounts[p] >= 3; })
+    .sort(function (a, b) { return a.localeCompare(b, 'ru'); })
+    .map(function (p) { return { v: p, t: p }; });
+  var years = Object.keys(yearCounts).filter(function (k) { return k !== 'none'; })
+    .sort(function (a, b) { return b - a; })
+    .map(function (k) { return { v: k, t: k }; });
+  if (yearCounts['none']) years.push({ v: 'none', t: 'Без года' });
+  buildChips(document.getElementById('f-pub'), pubs, function (v) { fPub = v; search(); });
+  buildChips(document.getElementById('f-year'), years, function (v) { fYear = v; search(); });
+})();
+
 q.addEventListener('input', search);
-function resetSearch() { q.value = ''; search(); q.focus(); }
+function resetSearch() {
+  q.value = '';
+  fPub = fYear = '';
+  resetChips('f-pub'); resetChips('f-year');
+  search(); q.focus();
+}
 qClear.addEventListener('click', resetSearch);
 document.getElementById('empty-reset').addEventListener('click', resetSearch);
 
@@ -635,8 +804,14 @@ function fillDialog(b) {
   document.getElementById('d-age').textContent = b.age;
   document.getElementById('d-anno').textContent = b.an;
 
+  var rb = rateOf(b);
+  document.getElementById('d-rate-row').hidden = !EDIT && !rb;
+  document.getElementById('d-rate').innerHTML = EDIT
+    ? rateStarsHtml(b)
+    : (rb ? STAR + ' ' + rb : '');
+
   document.getElementById('d-cover').innerHTML =
-    '<div class="card-cover' + (b.fit ? ' mat' : '') + '" style="--cov:var(' + b.c + ')">' + coverInner(b) + '</div>';
+    '<div class="card-cover' + (b.fit ? ' mat' : '') + '" style="--cov:var(' + b.c + ')">' + coverInner(b) + rateBadgeHtml(b) + '</div>';
 
   var seriesBlock = document.getElementById('d-series');
   var related = b.s
@@ -687,6 +862,59 @@ shelf.addEventListener('click', function (e) {
   var card = e.target.closest('.card');
   if (card) openDialog(card.dataset.id);
 });
+
+/* ─── режим выставления оценок: звёзды в попапе ───────────────────── */
+document.getElementById('d-rate').addEventListener('click', function (e) {
+  var star = e.target.closest('.rs');
+  if (star) setRating(star.closest('.dlg-rate-stars').dataset.id, +star.dataset.r);
+});
+function setRating(id, r) {
+  var b = byId(id);
+  if (!b) return;
+  LS_RATINGS[id] = (rateOf(b) === r) ? 0 : r; /* повторный клик по той же звезде снимает оценку */
+  try { localStorage.setItem(LS_KEY, JSON.stringify(LS_RATINGS)); } catch (err) {}
+  document.getElementById('d-rate').innerHTML = rateStarsHtml(b);
+  var card = shelf.querySelector('.card[data-id="' + id + '"]');
+  if (card) {
+    var old = card.querySelector('.rate-badge');
+    var v = rateOf(b);
+    if (v && old) old.innerHTML = STAR + v;
+    else if (v && !old) card.querySelector('.card-cover').insertAdjacentHTML('beforeend', rateBadgeHtml(b));
+    else if (old) old.remove();
+  }
+  updateEditCount();
+}
+function updateEditCount() {
+  if (!EDIT) return;
+  var n = 0;
+  for (var i = 0; i < BOOKS.length; i++) if (rateOf(BOOKS[i])) n++;
+  document.getElementById('edit-count').textContent = 'Оценено: ' + n + ' из ' + BOOKS.length;
+}
+function fallbackCopy(text, done) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch (err) {}
+  document.body.removeChild(ta);
+}
+if (EDIT) {
+  updateEditCount();
+  document.getElementById('edit-copy').addEventListener('click', function () {
+    var lines = ['# Оценки библиотеки — отправьте этот текст ассистенту ZCode'];
+    for (var i = 0; i < BOOKS.length; i++) {
+      var v = rateOf(BOOKS[i]);
+      if (v) lines.push(BOOKS[i].id + ' ' + v);
+    }
+    var text = lines.join('\n'), btn = this;
+    function done() {
+      btn.textContent = 'Скопировано ✓';
+      setTimeout(function () { btn.textContent = 'Скопировать оценки'; }, 2000);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+    else fallbackCopy(text, done);
+  });
+}
 
 document.getElementById('d-minis').addEventListener('click', function (e) {
   var mini = e.target.closest('.mini');

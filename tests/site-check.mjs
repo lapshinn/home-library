@@ -40,6 +40,7 @@ for (const b of BOOKS) {
     if (!Number.isFinite(b.s[1])) bad(who + ': некорректный номер в серии');
   }
   if (b.img && typeof b.img !== 'string') bad(who + ': img не строка');
+  if (b.r !== undefined && (!Number.isInteger(b.r) || b.r < 1 || b.r > 5)) bad(who + ': оценка должна быть целым числом 1–5');
 }
 
 // в серии не должно быть дублей номеров
