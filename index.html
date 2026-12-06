@@ -528,6 +528,11 @@ var shown = 0;
 
 var currentList = BOOKS.slice();
 
+/* при обновлении страницы каталог всегда с начала — порядок книг-то новый */
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.addEventListener('pageshow', function (e) { if (e.persisted) window.scrollTo(0, 0); });
+window.scrollTo(0, 0);
+
 function coverInner(b) {
   if (b.img) return '<img class="icov" src="' + b.img + '" alt="" decoding="async">';
   return '<span class="tcov">' + motifSvg(b.m, 'tcov-motif') + '</span>';
