@@ -118,19 +118,20 @@
   }
 
   /* ─── поиск ──────────────────────────────────────────────────────── */
-  .searchwrap { position: relative; padding-block: 10px 16px; }
-  .searchwrap .lens {
-    position: absolute; left: 15px; top: 50%;
-    width: 17px; height: 17px;
-    transform: translateY(calc(-50% + 8px));
+  .searchwrap { padding-block: 10px 16px; }
+  .searchline { position: relative; }
+  .searchline .lens {
+    position: absolute; left: 17px; top: 50%;
+    width: 20px; height: 20px;
+    transform: translateY(-50%);
     color: var(--muted);
     pointer-events: none;
   }
   #q {
     width: 100%;
-    padding: 12px 44px 12px 44px;
+    padding: 13px 46px 13px 50px;
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 999px;
     background: var(--surface);
     font: inherit;
     font-size: 15px;
@@ -139,9 +140,9 @@
   #q::placeholder { color: var(--muted); }
   #q:focus { outline: 3px solid var(--accent-soft); border-color: var(--accent); }
   #q-clear {
-    position: absolute; right: 7px; top: 50%;
-    transform: translateY(calc(-50% + 8px));
-    width: 30px; height: 30px;
+    position: absolute; right: 8px; top: 50%;
+    transform: translateY(-50%);
+    width: 32px; height: 32px;
     display: grid; place-items: center;
     border: 0; border-radius: 999px;
     background: transparent; color: var(--muted);
@@ -399,17 +400,19 @@
       </div>
     </div>
     <div class="searchwrap">
-      <svg class="lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-        <circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>
-      </svg>
-      <input id="q" type="search" autocomplete="off"
-             placeholder="Название, автор или серия — например: «поттер» или «Линдгрен»"
-             aria-label="Поиск по названию, автору и серии" />
-      <button id="q-clear" hidden aria-label="Очистить поиск">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M6 6l12 12M18 6 6 18"/>
+      <div class="searchline">
+        <svg class="lens" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>
         </svg>
-      </button>
+        <input id="q" type="search" autocomplete="off"
+               placeholder="Название, автор или серия"
+               aria-label="Поиск по названию, автору и серии" />
+        <button id="q-clear" hidden aria-label="Очистить поиск">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 </header>
