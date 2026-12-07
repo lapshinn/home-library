@@ -224,19 +224,19 @@
     box-shadow: 0 1px 2px color-mix(in oklch, var(--fg) 25%, transparent);
   }
 
-  /* бейдж оценки книги */
+  /* бейдж оценки книги — крупный, читается и на телефоне */
   .rate-badge {
     position: absolute; top: 8px; right: 8px; z-index: 2;
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 3px 8px 3px 7px;
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px 6px 10px;
     border-radius: 999px;
     background: var(--fg);
     color: var(--cov-ink);
     font-family: var(--font-mono);
-    font-size: 10px; font-weight: 600; letter-spacing: 0.04em;
-    box-shadow: 0 1px 3px color-mix(in oklch, var(--fg) 35%, transparent);
+    font-size: 16px; font-weight: 700; line-height: 1;
+    box-shadow: 0 2px 6px color-mix(in oklch, var(--fg) 40%, transparent);
   }
-  .rate-badge svg { width: 10px; height: 10px; fill: #f0b429; flex: none; }
+  .rate-badge svg { width: 18px; height: 18px; fill: #f0b429; flex: none; }
 
   /* оценка в попапе: звёзды (в режиме выставления — кликабельные) */
   .dlg-rate-stars { display: inline-flex; gap: 2px; }
@@ -261,9 +261,13 @@
     border: 1px solid var(--border);
     background: transparent; color: var(--fg);
     font-size: 12.5px; line-height: 1.4;
+    white-space: nowrap;
     cursor: pointer;
     transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
   }
+  .chip svg { display: inline-block; width: 12px; height: 12px; fill: #f0b429; vertical-align: -2px; margin-right: 3px; }
+  .chip[hidden] { display: none; }
+  .chip-more { padding-inline: 11px; letter-spacing: 0.12em; color: var(--muted); }
   .chip:hover { border-color: var(--fg); }
   .chip.on { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
 
@@ -438,7 +442,9 @@
     color: var(--muted); margin-bottom: 2px;
   }
   .dlg-meta dd { margin: 0; font-size: 14.5px; }
-  #d-rate svg { width: 13px; height: 13px; fill: #f0b429; vertical-align: -2px; }
+  /* оценка в попапе — звезда и число в одну строку (общее правило делает каждый значок отдельной строкой) */
+  #d-rate { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  #d-rate svg { width: 16px; height: 16px; fill: #f0b429; flex: none; }
   .dlg-anno { font-size: 15px; line-height: 1.6; max-width: 58ch; }
 
   .dlg-series { margin-top: 22px; }
@@ -571,6 +577,10 @@
     <div class="filter-row">
       <span class="filter-label">Год</span>
       <div class="chip-row" id="f-year" role="group" aria-label="Фильтр по году"></div>
+    </div>
+    <div class="filter-row">
+      <span class="filter-label">Оценка</span>
+      <div class="chip-row" id="f-rate" role="group" aria-label="Фильтр по оценке"></div>
     </div>
   </div>
 
@@ -837,6 +847,10 @@ function search() {
       var noYear = b.y === '—' || b.y == null;
       if (fYear === 'none' ? !noYear : (noYear || String(b.y) !== fYear)) return false;
     }
+    if (fRate) {
+      var rr = rateOf(b);
+      if (fRate === 'none' ? !!rr : rr !== +fRate) return false;
+    }
     return !query || haystack(b).indexOf(query) !== -1;
   });
   applyList(true);
@@ -844,12 +858,13 @@ function search() {
   var names = [];
   if (fPub) names.push(fPub);
   if (fYear) names.push(fYear === 'none' ? 'Без года' : fYear);
+  if (fRate) names.push(fRate === 'none' ? 'Без оценки' : '★ ' + fRate);
   document.getElementById('f-toggle-label').textContent = names.length ? 'Фильтры: ' + names.join(' · ') : 'Фильтры';
   document.getElementById('f-toggle').classList.toggle('on', names.length > 0);
 }
 
 /* ─── фильтры-чипы: свёрнуты по умолчанию, после выбора сворачиваются ── */
-var fPub = '', fYear = ''; /* '' = все; год: '2024' или 'none' = без года */
+var fPub = '', fYear = '', fRate = ''; /* '' = все; год: '2024' или 'none' = без года; оценка: '5'…'1' или 'none' = без оценки */
 function setFiltersOpen(on) {
   document.getElementById('filters').hidden = !on;
   document.getElementById('f-toggle').setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -857,14 +872,26 @@ function setFiltersOpen(on) {
 document.getElementById('f-toggle').addEventListener('click', function () {
   setFiltersOpen(document.getElementById('filters').hidden);
 });
-function buildChips(rowEl, items, onPick) {
+function buildChips(rowEl, items, onPick, rest) {
+  /* rest — редкие значения: спрятаны за кнопкой «…», чтобы ряд не разрастался */
   var html = '<button class="chip on" data-v="" type="button">Все</button>';
-  for (var i = 0; i < items.length; i++)
+  var i;
+  for (i = 0; i < items.length; i++)
     html += '<button class="chip" data-v="' + items[i].v + '" type="button">' + items[i].t + '</button>';
+  if (rest && rest.length) {
+    html += '<button class="chip chip-more" type="button" aria-label="Показать остальные">…</button>';
+    for (i = 0; i < rest.length; i++)
+      html += '<button class="chip chip-rest" data-v="' + rest[i].v + '" type="button" hidden>' + rest[i].t + '</button>';
+  }
   rowEl.innerHTML = html;
   rowEl.addEventListener('click', function (e) {
     var chip = e.target.closest('.chip');
     if (!chip) return;
+    if (chip.classList.contains('chip-more')) { /* «…»: показать остальные, панель не сворачиваем */
+      Array.prototype.forEach.call(rowEl.querySelectorAll('.chip-rest'), function (c) { c.hidden = false; });
+      chip.remove();
+      return;
+    }
     var wasOn = chip.classList.contains('on');
     Array.prototype.forEach.call(rowEl.querySelectorAll('.chip'), function (c) { c.classList.remove('on'); });
     if (wasOn) rowEl.querySelector('.chip[data-v=""]').classList.add('on');
@@ -872,6 +899,13 @@ function buildChips(rowEl, items, onPick) {
     onPick(wasOn ? '' : chip.dataset.v);
     setFiltersOpen(false); /* применили — снова свернули */
   });
+}
+/* вернуть редкие значения за кнопку «…» */
+function collapseChips(rowEl) {
+  var more = rowEl.querySelector('.chip-more'), first = rowEl.querySelector('.chip-rest');
+  if (!first) return;
+  Array.prototype.forEach.call(rowEl.querySelectorAll('.chip-rest'), function (c) { c.hidden = true; });
+  if (!more) first.insertAdjacentHTML('beforebegin', '<button class="chip chip-more" type="button" aria-label="Показать остальные">…</button>');
 }
 function resetChips(rowId) {
   var row = document.getElementById(rowId);
@@ -886,22 +920,34 @@ function resetChips(rowId) {
     var k = (b.y === '—' || b.y == null) ? 'none' : String(b.y);
     yearCounts[k] = (yearCounts[k] || 0) + 1;
   });
-  var pubs = Object.keys(pubCounts).filter(function (p) { return pubCounts[p] >= 3; })
-    .sort(function (a, b) { return a.localeCompare(b, 'ru'); })
-    .map(function (p) { return { v: p, t: p }; });
+  /* издательства с 3+ книгами: пять самых популярных (по числу книг) — сразу,
+     остальные — за кнопкой «…», по алфавиту */
+  var pubNames = Object.keys(pubCounts).filter(function (p) { return pubCounts[p] >= 3; });
+  var topPubs = pubNames.slice().sort(function (a, b) {
+    return pubCounts[b] - pubCounts[a] || a.localeCompare(b, 'ru');
+  }).slice(0, 5);
+  var restPubs = pubNames.filter(function (p) { return topPubs.indexOf(p) === -1; })
+    .sort(function (a, b) { return a.localeCompare(b, 'ru'); });
+  buildChips(document.getElementById('f-pub'),
+    topPubs.map(function (p) { return { v: p, t: p }; }),
+    function (v) { fPub = v; search(); },
+    restPubs.map(function (p) { return { v: p, t: p }; }));
   var years = Object.keys(yearCounts).filter(function (k) { return k !== 'none'; })
     .sort(function (a, b) { return b - a; })
     .map(function (k) { return { v: k, t: k }; });
   if (yearCounts['none']) years.push({ v: 'none', t: 'Без года' });
-  buildChips(document.getElementById('f-pub'), pubs, function (v) { fPub = v; search(); });
   buildChips(document.getElementById('f-year'), years, function (v) { fYear = v; search(); });
+  var rates = [5, 4, 3, 2, 1].map(function (n) { return { v: String(n), t: STAR + n }; });
+  rates.push({ v: 'none', t: 'Без оценки' });
+  buildChips(document.getElementById('f-rate'), rates, function (v) { fRate = v; search(); });
 })();
 
 q.addEventListener('input', search);
 function resetSearch() {
   q.value = '';
-  fPub = fYear = '';
-  resetChips('f-pub'); resetChips('f-year');
+  fPub = fYear = fRate = '';
+  resetChips('f-pub'); resetChips('f-year'); resetChips('f-rate');
+  collapseChips(document.getElementById('f-pub'));
   setFiltersOpen(false);
   search(); q.focus();
 }
