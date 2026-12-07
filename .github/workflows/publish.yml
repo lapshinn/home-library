@@ -8,6 +8,12 @@ on:
 permissions:
   contents: read
 
+# публикации не должны обгонять друг друга: при новом пуше старая сборка отменяется,
+# иначе она может закрыть более свежие оценки (их пишут на сайт напрямую, без пересборки)
+concurrency:
+  group: publish
+  cancel-in-progress: true
+
 jobs:
   publish:
     runs-on: ubuntu-latest
@@ -23,7 +29,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
           SITE=$(mktemp -d)
-          cp -r index.html data.js covers fonts README.md "$SITE/"
+          cp -r index.html data.js ratings.js covers fonts README.md "$SITE/"
           cd "$SITE"
           git init -q -b main
           git config user.name  "publish-bot"

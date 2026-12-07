@@ -284,11 +284,12 @@
   .filter-toggle:hover { border-color: var(--fg); }
   .filter-toggle.on { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
 
-  /* панель режима выставления */
+  /* панель режима выставления; под затемнением попапа книги, чтобы не перекрывать его */
   .edit-bar {
-    position: fixed; left: 50%; bottom: 18px; z-index: 60;
+    position: fixed; left: 50%; bottom: 18px; z-index: 40;
     transform: translateX(-50%);
-    display: none; align-items: center; gap: 14px;
+    display: none; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 14px;
+    width: max-content; max-width: calc(100vw - 24px);
     padding: 10px 16px;
     border: 1px solid var(--border);
     border-radius: var(--radius);
@@ -296,13 +297,49 @@
     box-shadow: 0 6px 24px color-mix(in oklch, var(--fg) 18%, transparent);
     font-size: 13.5px; white-space: nowrap;
   }
-  body.edit-on .edit-bar { display: inline-flex; }
+  body.edit-on .edit-bar { display: flex; }
   .edit-bar .btn { padding: 7px 14px; font-size: 13.5px; }
+  .edit-bar .btn[disabled] { opacity: 0.55; cursor: default; }
   .edit-bar .edit-hint { color: var(--muted); font-size: 12.5px; }
+  .edit-key {
+    padding: 0; border: 0; background: none;
+    color: var(--muted); font: inherit; font-size: 12.5px;
+    text-decoration: underline dotted; cursor: pointer;
+  }
+  .edit-key:hover { color: var(--fg); }
+  .edit-status { flex-basis: 100%; text-align: center; font-size: 12.5px; color: var(--muted); }
+  .edit-status:empty { display: none; }
+  .edit-status.ok { color: var(--c-pine); }
+  .edit-status.err { color: var(--accent); }
   @media (max-width: 640px) {
-    .edit-bar { white-space: normal; flex-wrap: wrap; justify-content: center; max-width: calc(100vw - 24px); }
     .edit-bar .edit-hint { display: none; }
   }
+
+  /* окно ключа GitHub — ключ хранится только в браузере владельца */
+  .token-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 26px 26px 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface); color: var(--fg);
+    font-family: var(--font-body); font-size: 14.5px; line-height: 1.5;
+  }
+  .token-dialog::backdrop { background: color-mix(in oklch, var(--fg) 42%, transparent); }
+  .token-dialog h2 { font-family: var(--font-display); font-size: 20px; margin-bottom: 8px; }
+  .token-dialog p { color: var(--muted); margin-bottom: 14px; }
+  .token-dialog .token-err { color: var(--accent); margin: 10px 0 0; font-size: 13.5px; }
+  .token-dialog input {
+    width: 100%; box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: transparent; color: var(--fg);
+    font-family: var(--font-mono); font-size: 13px;
+  }
+  .token-dialog input:focus { outline: none; border-color: var(--fg); }
+  .token-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  .token-actions .btn { font-size: 14px; }
+  .btn.primary { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
+  .btn.primary:hover { border-color: var(--fg); }
 
   .card-title {
     font-family: var(--font-display);
@@ -589,11 +626,32 @@
 <!-- панель режима выставления оценок (видна только с ?edit=250424) -->
 <div class="edit-bar" id="edit-bar">
   <span id="edit-count"></span>
+  <button class="edit-key" id="edit-key" type="button">ключ</button>
   <span class="edit-hint">оценки — в карточке книги</span>
+  <button class="btn" id="edit-save" type="button">Сохранить на сайт</button>
   <button class="btn" id="edit-copy" type="button">Скопировать оценки</button>
+  <span class="edit-status" id="edit-status" role="status" aria-live="polite"></span>
 </div>
 
-<script src="data.js?v=202612070216"></script>
+<dialog class="token-dialog" id="token-dialog" aria-labelledby="token-h">
+  <h2 id="token-h">Ключ GitHub</h2>
+  <p>Вставьте личный ключ. Он хранится только в этом браузере и нужен, чтобы сохранять оценки на сайт.</p>
+  <input id="token-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"
+         placeholder="github_pat_…" aria-label="Ключ GitHub">
+  <p class="token-err" id="token-err" hidden></p>
+  <div class="token-actions">
+    <button class="btn" id="token-copy" type="button" hidden>Скопировать ключ</button>
+    <button class="btn" id="token-cancel" type="button">Отмена</button>
+    <button class="btn primary" id="token-save" type="button">Сохранить</button>
+  </div>
+</dialog>
+
+<script>
+/* оценки книг — отдельный файл: его пишет кнопка «Сохранить на сайт» без пересборки каталога.
+   Метка времени в адресе не даёт браузеру держать старые оценки в кэше */
+document.write('<script src="ratings.js?t=' + Date.now() + '"><\/script>');
+</script>
+<script src="data.js?v=202612070257"></script>
 <script>
 /* ─── орнаменты обложек-заглушек ─────────────────────────────────── */
 var MOTIFS = {
@@ -629,18 +687,48 @@ var shown = 0;
 var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.4 7 .8-5.2 4.8 1.5 6.9L12 17.5l-6.2 3.4 1.5-6.9L2.1 9.2l7-.8z"/></svg>';
 /* режим выставления — только по секретной закладке; гости всегда в режиме просмотра */
 var EDIT = /(?:^|[?&])edit=250424(?:&|$)/.test(location.search);
-var LS_KEY = 'hl-ratings';
+var LS_KEY = 'hl-ratings', LS_TOKEN = 'hl-token';
+/* оценки с сайта (ratings.js) — берём только целые 1–5 */
+var RATINGS = (function () {
+  var src = window.RATINGS || {}, out = {}, k;
+  for (k in src) {
+    if (!Object.prototype.hasOwnProperty.call(src, k)) continue;
+    if (src[k] >= 1 && src[k] <= 5 && (src[k] | 0) === src[k]) out[k] = src[k];
+  }
+  return out;
+})();
+function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+function isRate(v) { return v >= 1 && v <= 5 && (v | 0) === v; }
+/* черновик в этом браузере: сильнее оценок с сайта; 0 = оценка снята, но ещё не сохранена */
 var LS_RATINGS = (function () {
-  try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}') || {}; }
-  catch (e) { return {}; }
+  try {
+    var d = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+    return (d && typeof d === 'object' && !Array.isArray(d)) ? d : {};
+  } catch (e) { return {}; }
 })();
 function rateOf(b) {
-  /* локальная оценка (в т.ч. черновая из режима выставления) сильнее вшитой */
-  if (Object.prototype.hasOwnProperty.call(LS_RATINGS, b.id)) {
-    var v = LS_RATINGS[b.id];
-    return v >= 1 && v <= 5 ? v : undefined; /* 0 = снята */
+  if (hasOwn(LS_RATINGS, b.id)) return isRate(LS_RATINGS[b.id]) ? LS_RATINGS[b.id] : undefined;
+  return hasOwn(RATINGS, b.id) ? RATINGS[b.id] : undefined;
+}
+/* все оценки целиком: с сайта + черновик поверх — это и уходит на сайт */
+function allRatings() {
+  var out = {}, k;
+  for (k in RATINGS) out[k] = RATINGS[k];
+  for (k in LS_RATINGS) {
+    if (isRate(LS_RATINGS[k])) out[k] = LS_RATINGS[k]; else delete out[k];
   }
-  return b.r;
+  return out;
+}
+/* сколько изменений ещё не на сайте */
+function unsavedCount() {
+  var k, n = 0;
+  for (k in LS_RATINGS) {
+    if ((isRate(LS_RATINGS[k]) ? LS_RATINGS[k] : undefined) !== RATINGS[k]) n++;
+  }
+  return n;
+}
+function saveDraft() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(LS_RATINGS)); } catch (err) {}
 }
 function rateBadgeHtml(b) {
   var r = rateOf(b);
@@ -909,23 +997,27 @@ function setRating(id, r) {
   var b = byId(id);
   if (!b) return;
   LS_RATINGS[id] = (rateOf(b) === r) ? 0 : r; /* повторный клик по той же звезде снимает оценку */
-  try { localStorage.setItem(LS_KEY, JSON.stringify(LS_RATINGS)); } catch (err) {}
+  saveDraft();
   document.getElementById('d-rate').innerHTML = rateStarsHtml(b);
-  var card = shelf.querySelector('.card[data-id="' + id + '"]');
-  if (card) {
-    var old = card.querySelector('.rate-badge');
-    var v = rateOf(b);
-    if (v && old) old.innerHTML = STAR + v;
-    else if (v && !old) card.querySelector('.card-cover').insertAdjacentHTML('beforeend', rateBadgeHtml(b));
-    else if (old) old.remove();
-  }
+  refreshCardBadge(id);
   updateEditCount();
+}
+/* бейдж оценки на карточке — в актуальное состояние, без перерисовки полки */
+function refreshCardBadge(id) {
+  var card = shelf.querySelector('.card[data-id="' + id + '"]');
+  if (!card) return;
+  var b = byId(id), old = card.querySelector('.rate-badge'), v = rateOf(b);
+  if (v && old) old.innerHTML = STAR + v;
+  else if (v && !old) card.querySelector('.card-cover').insertAdjacentHTML('beforeend', rateBadgeHtml(b));
+  else if (old) old.remove();
 }
 function updateEditCount() {
   if (!EDIT) return;
-  var n = 0;
-  for (var i = 0; i < BOOKS.length; i++) if (rateOf(BOOKS[i])) n++;
-  document.getElementById('edit-count').textContent = 'Оценено: ' + n + ' из ' + BOOKS.length;
+  var n = 0, i;
+  for (i = 0; i < BOOKS.length; i++) if (rateOf(BOOKS[i])) n++;
+  var k = unsavedCount();
+  document.getElementById('edit-count').textContent =
+    'Оценено: ' + n + ' из ' + BOOKS.length + (k ? ' · не сохранено: ' + k : '');
 }
 function fallbackCopy(text, done) {
   var ta = document.createElement('textarea');
@@ -934,22 +1026,181 @@ function fallbackCopy(text, done) {
   try { document.execCommand('copy'); done(); } catch (err) {}
   document.body.removeChild(ta);
 }
+function copyText(text, done) {
+  if (navigator.clipboard && navigator.clipboard.writeText)
+    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+  else fallbackCopy(text, done);
+}
+
+/* ─── сохранение оценок на сайт: запись ratings.js в репозиторий через GitHub ── */
+var REPO = 'lapshinn/home-library', FILE = 'ratings.js';
+var saveSeq = 0; /* номер последнего сохранения: «Опубликовано» относится только к нему */
+function getToken() { try { return localStorage.getItem(LS_TOKEN) || ''; } catch (err) { return ''; } }
+function setToken(t) {
+  try { t ? localStorage.setItem(LS_TOKEN, t) : localStorage.removeItem(LS_TOKEN); } catch (err) {}
+}
+function setStatus(text, kind) {
+  var el = document.getElementById('edit-status');
+  el.textContent = text;
+  el.className = 'edit-status' + (kind ? ' ' + kind : '');
+}
+function ratingsFileText(map) {
+  var out = {}, ids = Object.keys(map).sort();
+  ids.forEach(function (id) { out[id] = map[id]; });
+  return '/* Оценки книг (1–5). Пишется кнопкой «Сохранить на сайт»; правки вручную тоже подхватываются */\n' +
+         'window.RATINGS = ' + JSON.stringify(out, null, 1) + ';\n';
+}
+function ghHeaders(token) {
+  return {
+    'Authorization': 'Bearer ' + token,
+    'Accept': 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+}
+function base64Utf8(text) {
+  var bytes = new TextEncoder().encode(text), bin = '';
+  for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+function httpError(status, body) {
+  var err = new Error((body && body.message) || ('HTTP ' + status));
+  err.status = status;
+  return err;
+}
+function uploadRatings(token, text, count, attempt) {
+  var url = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE;
+  attempt = attempt || 0;
+  return fetch(url + '?ref=main&t=' + Date.now(), { headers: ghHeaders(token), cache: 'no-store' })
+    .then(function (r) {
+      if (r.status === 200) return r.json();
+      if (r.status === 404) return null; /* файла ещё нет — создадим */
+      return r.json().catch(function () { return {}; }).then(function (body) { throw httpError(r.status, body); });
+    })
+    .then(function (file) {
+      var body = { message: 'Оценки книг: ' + count, content: base64Utf8(text), branch: 'main' };
+      if (file) body.sha = file.sha; /* версия файла на сервере — без неё GitHub не даст перезаписать */
+      return fetch(url, { method: 'PUT', headers: ghHeaders(token), body: JSON.stringify(body) });
+    })
+    .then(function (r) {
+      if (r.status === 200 || r.status === 201) return r.json();
+      return r.json().catch(function () { return {}; }).then(function (body) {
+        /* файл успел измениться между чтением и записью (другое устройство) — повторяем с новой версией */
+        if (r.status === 409 && attempt < 1) return uploadRatings(token, text, count, attempt + 1);
+        throw httpError(r.status, body);
+      });
+    });
+}
+function saveErrorText(err) {
+  var s = err && err.status, m = (err && err.message) || '';
+  if (s === 403) return /rate limit/i.test(m)
+    ? 'GitHub притормозил запросы — подождите минуту и нажмите ещё раз'
+    : 'У ключа нет права записи. При создании ключа должно быть: Contents — Read and write';
+  if (s === 404) return 'Ключ не видит репозиторий. При создании ключа выберите репозиторий home-library';
+  if (s === 409) return 'Файл оценок успел измениться — нажмите «Сохранить на сайт» ещё раз';
+  if (!s) return 'Не получилось связаться с GitHub. Проверьте интернет и повторите';
+  return 'GitHub ответил: ' + m;
+}
+/* после записи ждём, пока файл оценок появится на сайте */
+var PUBLISH_POLL_MS = 10000, PUBLISH_TRIES = 36; /* проверяем раз в 10 секунд, до 6 минут */
+function waitForPublish(text, seq) {
+  var want = text.replace(/\s+/g, ''), tries = 0;
+  function again(msg) {
+    if (seq !== saveSeq) return; /* сохранили снова — следит уже новый запуск */
+    if (++tries < PUBLISH_TRIES) setTimeout(tick, PUBLISH_POLL_MS); else setStatus(msg, '');
+  }
+  function tick() {
+    if (seq !== saveSeq) return;
+    fetch(FILE + '?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.text(); })
+      .then(function (live) {
+        if (seq !== saveSeq) return;
+        if (live.replace(/\s+/g, '') === want) setStatus('Опубликовано ✓ — оценки видны всем', 'ok');
+        else again('Сохранено. Публикация длится дольше обычного — обновите страницу через пару минут');
+      })
+      .catch(function () {
+        again('Сохранено. Проверить публикацию не вышло — обновите страницу через пару минут');
+      });
+  }
+  setTimeout(tick, PUBLISH_POLL_MS);
+}
+function saveToSite() {
+  var map = allRatings(), count = Object.keys(map).length;
+  if (!count) { setStatus('Пока нечего сохранять — поставьте хотя бы одну оценку', ''); return; }
+  if (!getToken()) { openTokenDialog(true); return; }
+  var token = getToken(), text = ratingsFileText(map), seq = ++saveSeq;
+  var sent = {}, k;
+  for (k in LS_RATINGS) sent[k] = LS_RATINGS[k];
+  var btn = document.getElementById('edit-save');
+  btn.disabled = true;
+  setStatus('Сохраняю…', '');
+  uploadRatings(token, text, count)
+    .then(function () {
+      /* черновик теперь на сайте: убираем из него только то, что отправили */
+      for (k in sent) if (LS_RATINGS[k] === sent[k]) delete LS_RATINGS[k];
+      RATINGS = map;
+      saveDraft();
+      Array.prototype.forEach.call(shelf.querySelectorAll('.card'), function (c) { refreshCardBadge(c.dataset.id); });
+      if (!overlay.hidden && lastOpenerId) {
+        var ob = byId(lastOpenerId);
+        if (ob) document.getElementById('d-rate').innerHTML = rateStarsHtml(ob);
+      }
+      updateEditCount();
+      setStatus('Сохранено. Публикуется — обычно 1–2 минуты…', '');
+      waitForPublish(text, seq);
+    })
+    .catch(function (err) {
+      if (err && err.status === 401) {
+        setToken('');
+        setStatus('Ключ не подходит или истёк — вставьте новый', 'err');
+        openTokenDialog(true);
+      } else setStatus(saveErrorText(err), 'err');
+    })
+    .then(function () { if (seq === saveSeq) btn.disabled = false; });
+}
+
+/* ─── окно ключа GitHub ───────────────────────────────────────────── */
+var tokenDialog = document.getElementById('token-dialog');
+var tokenThenSave = false; /* ключ запросили по нажатию «Сохранить на сайт» — после ввода сохраняем */
+function openTokenDialog(thenSave) {
+  var t = getToken();
+  tokenThenSave = !!thenSave;
+  document.getElementById('token-input').value = t;
+  document.getElementById('token-copy').hidden = !t;
+  document.getElementById('token-err').hidden = true;
+  if (!tokenDialog.open) tokenDialog.showModal();
+}
+function acceptToken() {
+  var t = String(document.getElementById('token-input').value || '').trim().replace(/^(bearer|token)\s+/i, '');
+  if (!t) { tokenDialog.close(); return; }
+  setToken(t);
+  tokenDialog.close();
+  if (tokenThenSave) saveToSite(); else setStatus('Ключ сохранён в этом браузере', 'ok');
+}
+document.getElementById('token-save').addEventListener('click', acceptToken);
+document.getElementById('token-input').addEventListener('keydown', function (e) { if (e.key === 'Enter') acceptToken(); });
+document.getElementById('token-cancel').addEventListener('click', function () { tokenDialog.close(); });
+tokenDialog.addEventListener('keydown', function (e) { if (e.key === 'Escape') tokenDialog.close(); });
+document.getElementById('token-copy').addEventListener('click', function () {
+  var btn = this;
+  copyText(getToken(), function () {
+    btn.textContent = 'Скопирован ✓';
+    setTimeout(function () { btn.textContent = 'Скопировать ключ'; }, 2000);
+  });
+});
+
 if (EDIT) {
   updateEditCount();
+  document.getElementById('edit-save').addEventListener('click', saveToSite);
+  document.getElementById('edit-key').addEventListener('click', function () { openTokenDialog(false); });
   document.getElementById('edit-copy').addEventListener('click', function () {
-    var lines = ['# Оценки библиотеки — отправьте этот текст ассистенту ZCode'];
-    for (var i = 0; i < BOOKS.length; i++) {
-      var v = rateOf(BOOKS[i]);
-      if (v) lines.push(BOOKS[i].id + ' ' + v);
-    }
-    var text = lines.join('\n'), btn = this;
-    function done() {
+    var map = allRatings(), lines = ['# Оценки библиотеки'];
+    Object.keys(map).sort().forEach(function (id) { lines.push(id + ' ' + map[id]); });
+    var btn = this;
+    copyText(lines.join('\n'), function () {
       btn.textContent = 'Скопировано ✓';
       setTimeout(function () { btn.textContent = 'Скопировать оценки'; }, 2000);
-    }
-    if (navigator.clipboard && navigator.clipboard.writeText)
-      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
-    else fallbackCopy(text, done);
+    });
   });
 }
 

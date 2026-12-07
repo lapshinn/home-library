@@ -43,6 +43,25 @@ for (const b of BOOKS) {
   if (b.r !== undefined && (!Number.isInteger(b.r) || b.r < 1 || b.r > 5)) bad(who + ': оценка должна быть целым числом 1–5');
 }
 
+// ─── 1b. ratings.js — оценки книг ───────────────────────────────────
+let RATINGS = {};
+try {
+  const rsrc = readFileSync(join(root, 'ratings.js'), 'utf8');
+  RATINGS = new Function('window', rsrc + '; return window.RATINGS;')({});
+  ok('ratings.js читается и исполняется');
+} catch (e) {
+  console.error('  FAIL ratings.js не исполняется: ' + e.message);
+  failed++;
+}
+if (RATINGS && typeof RATINGS === 'object') {
+  for (const [id, r] of Object.entries(RATINGS)) {
+    if (!ids.includes(id)) bad('ratings.js: неизвестная книга ' + id);
+    if (!Number.isInteger(r) || r < 1 || r > 5) bad('ratings.js: оценка должна быть целым 1–5 (' + id + ': ' + r + ')');
+  }
+  ok('оценок в ratings.js: ' + Object.keys(RATINGS).length);
+}
+if (!readFileSync(join(root, 'index.html'), 'utf8').includes('ratings.js?t=')) bad('index.html не подключает ratings.js');
+
 // в серии не должно быть дублей номеров
 const seen = new Map();
 for (const b of BOOKS) {
