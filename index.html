@@ -216,11 +216,10 @@
   .tcov svg { width: 44px; height: 44px; opacity: 0.95; }
 
   /* бирка номера книги в серии — акварельный ассет по гайду владелицы;
-     вдвое крупнее и полупрозрачна (решение владелицы) */
+     непрозрачная, как в гайде (решение владелицы) */
   .cov-badge {
     position: absolute; top: 6px; left: 8px; z-index: 2;
-    width: 64px; font-size: 0;
-    opacity: 0.85;
+    width: 51px; font-size: 0;
     filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
   }
   .cov-badge .tag-skin { width: 100%; height: auto; display: block; }
@@ -228,7 +227,7 @@
     position: absolute; top: 42%; left: 0; width: 100%;
     text-align: center; white-space: nowrap;
     font-family: var(--font-body); font-weight: 700;
-    font-size: 16px; line-height: 1; color: #6b4a36;
+    font-size: 13px; line-height: 1; color: #6b4a36;
   }
   .cov-badge .tag-star {
     position: absolute; top: 68%; left: 50%;
@@ -336,8 +335,8 @@
     /* звезда оценки и бирка серии — мельче на телефоне (гайд владелицы) */
     .rate-badge { padding: 2px 8px 3px 3px; gap: 4px; font-size: 13px; }
     .rate-badge .ic-star { width: 20px; height: 20px; }
-    .cov-badge { width: 48px; }
-    .cov-badge .tag-num { font-size: 13px; }
+    .cov-badge { width: 38px; }
+    .cov-badge .tag-num { font-size: 10px; }
     .dlg-rate-stars .rs { width: 22px; height: 22px; }
     #d-rate .ic-star { width: 16px; height: 16px; }
   }
