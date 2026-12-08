@@ -95,6 +95,14 @@ const orphans = [...coversOnDisk].filter(f => !used.has(f));
 if (orphans.length) bad('обложки без книги в data.js: ' + orphans.join(', '));
 else ok('все обложки на диске привязаны к книгам');
 
+// бирки серии: готовые картинки «Кн. 1»…«Кн. 15» — на каждый номер из каталога свой файл
+const tagNums = [...new Set(BOOKS.filter(b => b.s).map(b => b.s[1]))].sort((a, b) => a - b);
+for (const n of tagNums) {
+  if (Number.isInteger(n) && n >= 1 && n <= 15 && !existsSync(join(root, 'assets/tags/kn-' + n + '.png')))
+    bad('нет бирки assets/tags/kn-' + n + '.png');
+}
+ok('бирки серии на месте (номера книг: ' + tagNums.join(', ') + ')');
+
 // ─── 3. формат обложек (размер, пропорции, флаг fit) ────────────────
 function jpegSize(buf) {
   let i = 2; // после SOI

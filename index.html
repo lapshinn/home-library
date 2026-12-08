@@ -215,22 +215,26 @@
   }
   .tcov svg { width: 44px; height: 44px; opacity: 0.95; }
 
-  /* бирка номера книги в серии — акварельный ассет по гайду владелицы;
-     непрозрачная, как в гайде (решение владелицы) */
+  /* бирка номера книги в серии — готовая картинка из файла владелицы
+     (assets/tags/kn-N.png: «Кн. 1»…«Кн. 15» с прозрачным фоном);
+     размеры — из файла (40/32/24px) +50% по решению владелицы:
+     браузер 60px, планшет 48px, мобильный 36px */
   .cov-badge {
     position: absolute; top: 6px; left: 8px; z-index: 2;
-    width: 51px; font-size: 0;
+    display: block;
+    width: 60px; height: auto;
     filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
   }
+  @media (max-width: 960px) { .cov-badge { width: 48px; } }
+  /* запасная бирка — только для номера книги больше 15:
+     пустая акварельная бирка (assets/tag.png) с номером текстом */
   .cov-badge .tag-skin { width: 100%; height: auto; display: block; }
-  /* подложка под номером — акварельная, вшита в сам ассет tag.png;
-     номер кладём в её зону (45–80% высоты бирки) */
   .cov-badge .tag-num {
     position: absolute; top: 45%; left: 0; width: 100%; height: 35%;
     display: flex; align-items: center; justify-content: center;
     white-space: nowrap;
     font-family: var(--font-body); font-weight: 700;
-    font-size: 13px; line-height: 1; color: #5a4638;
+    font-size: 15px; line-height: 1; color: #5a4638;
   }
   .cov-badge .tag-star {
     position: absolute; top: 76%; left: 50%;
@@ -338,8 +342,8 @@
     /* звезда оценки и бирка серии — мельче на телефоне (гайд владелицы) */
     .rate-badge { padding: 2px 8px 3px 3px; gap: 4px; font-size: 13px; }
     .rate-badge .ic-star { width: 20px; height: 20px; }
-    .cov-badge { width: 38px; }
-    .cov-badge .tag-num { font-size: 10px; }
+    .cov-badge { width: 36px; }
+    .cov-badge .tag-num { font-size: 9px; }
     .dlg-rate-stars .rs { width: 22px; height: 22px; }
     #d-rate .ic-star { width: 16px; height: 16px; }
   }
@@ -498,10 +502,10 @@
   .mini-cover .tcov svg { width: 26px; height: 26px; }
   .mini-badge {
     position: absolute; top: 4px; left: 4px; z-index: 2;
-    width: 22px;
+    width: 36px;
     filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
   }
-  .mini-badge .tag-num { font-size: 6px; }
+  .mini-badge .tag-num { font-size: 9px; }
   .mini-badge .tag-star { display: none; }
   .mini-title {
     font-size: 10.5px; line-height: 1.3; color: var(--fg);
@@ -800,12 +804,19 @@ function coverInner(b) {
   if (b.img) return '<img class="icov" src="' + b.img + '" alt="" decoding="async">';
   return '<span class="tcov">' + motifSvg(b.m, 'tcov-motif') + '</span>';
 }
+/* бирка «Кн. N» — готовая картинка из файла владелицы, по номеру книги;
+   для номеров больше 15 — запасная бирка с номером текстом */
+var TAG_MAX = 15;
+function tagHtml(n, extra) {
+  var cls = extra ? ' ' + extra : '';
+  return n >= 1 && n <= TAG_MAX && (n | 0) === n
+    ? '<img class="cov-badge' + cls + '" src="assets/tags/kn-' + n + '.png" alt="Кн. ' + n + '" decoding="async">'
+    : '<span class="cov-badge' + cls + '"><img class="tag-skin" src="assets/tag.png" alt="">' +
+        '<span class="tag-num">Кн. ' + n + '</span>' +
+        '<img class="tag-star" src="assets/star.png" alt=""></span>';
+}
 function badge(b) {
-  return b.s
-    ? '<span class="cov-badge"><img class="tag-skin" src="assets/tag.png" alt="">' +
-        '<span class="tag-num">Кн. ' + b.s[1] + '</span>' +
-        '<img class="tag-star" src="assets/star.png" alt=""></span>'
-    : '';
+  return b.s ? tagHtml(b.s[1]) : '';
 }
 function cardHtml(b) {
   return '<button class="card" data-id="' + b.id + '" style="--cov:var(' + b.c + ')">' +
@@ -1027,8 +1038,7 @@ function fillDialog(b) {
       return '<button class="mini" data-id="' + o.id + '" style="--cov:var(' + o.c + ')" ' +
              'aria-label="' + o.t + ' — книга ' + o.s[1] + '">' +
                '<span class="mini-cover' + (o.fit ? ' mat' : '') + '">' + coverInner(o) +
-                 '<span class="cov-badge mini-badge"><img class="tag-skin" src="assets/tag.png" alt="">' +
-                   '<span class="tag-num">Кн. ' + o.s[1] + '</span></span></span>' +
+                 tagHtml(o.s[1], 'mini-badge') + '</span>' +
                '<span class="mini-title">' + o.t + '</span>' +
              '</button>';
     }).join('');
