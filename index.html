@@ -118,7 +118,7 @@
   }
 
   /* ─── поиск ──────────────────────────────────────────────────────── */
-  .searchwrap { padding-block: 10px 16px; }
+  .searchwrap { padding-block: 10px 6px; }
   .searchline { position: relative; }
   .searchline .lens {
     position: absolute; left: 17px; top: 50%;
@@ -148,11 +148,13 @@
     background: transparent; color: var(--muted);
   }
   #q-clear:hover { background: var(--fg-soft); color: var(--fg); }
+  /* тулбар и фильтры — в липкой шапке; отступы, чтобы не прилипали к разделителю */
   .toolbar {
     display: flex; justify-content: space-between; align-items: center;
-    gap: var(--gap-sm); padding-bottom: 18px;
+    gap: var(--gap-sm); padding-block: 2px 12px;
   }
   .count { font-family: var(--font-mono); font-size: 13px; color: var(--muted); }
+  main.container { padding-top: 26px; }  /* каталог не прилипает к разделителю шапки */
 
   /* ─── полка: 5 в ряд на десктопе ─────────────────────────────────── */
   .shelf {
@@ -231,19 +233,18 @@
     width: 26%; transform: translateX(-50%);
   }
 
-  /* бейдж оценки книги — акварельная звезда по гайду владелицы */
+  /* бейдж оценки книги — акварельная звезда по гайду владелицы;
+     плашка убрана (прозрачная, решением владелицы), число читается светлым ореолом */
   .rate-badge {
     position: absolute; top: 8px; right: 8px; z-index: 2;
-    display: inline-flex; align-items: center; gap: 5px;
-    padding: 3px 10px 4px 4px;
-    border-radius: 999px;
-    background: rgba(255, 253, 249, 0.86);
-    backdrop-filter: blur(2px);
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 6px 8px 8px 6px;
     font-family: var(--font-body); font-weight: 700;
-    font-size: 15px; line-height: 1; color: #6b4a36;
-    box-shadow: 0 1px 4px color-mix(in oklch, var(--fg) 28%, transparent);
+    font-size: 30px; line-height: 1; color: #6b4a36;
+    text-shadow: 0 1px 2px rgba(255, 253, 248, 0.95), 0 0 9px rgba(255, 253, 248, 0.85);
+    filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 18%, transparent));
   }
-  .rate-badge .ic-star { width: 24px; height: 24px; flex: none; }
+  .rate-badge .ic-star { width: 48px; height: 48px; flex: none; }
 
   /* оценка в попапе: акварельные звёзды (в режиме выставления — кликабельные) */
   .dlg-rate-stars { display: inline-flex; gap: 3px; }
@@ -256,8 +257,8 @@
   body.edit-on .dlg-rate-stars .rs:hover { transform: scale(1.15); }
   .dlg-rate-stars .rs.on { filter: none; opacity: 1; }
 
-  /* фильтры каталога */
-  .filters { display: grid; gap: 10px; margin-bottom: 8px; }
+  /* фильтры каталога (в липкой шапке) */
+  .filters { display: grid; gap: 10px; padding: 4px 0 12px; }
   .filter-row { display: flex; align-items: baseline; gap: 12px; }
   .filter-label {
     flex: none;
@@ -330,8 +331,8 @@
   @media (max-width: 640px) {
     .edit-bar .edit-hint { display: none; }
     /* звезда оценки и бирка серии — мельче на телефоне (гайд владелицы) */
-    .rate-badge { padding: 2px 8px 3px 3px; gap: 4px; font-size: 13px; }
-    .rate-badge .ic-star { width: 20px; height: 20px; }
+    .rate-badge { padding: 5px 6px 6px 5px; gap: 8px; font-size: 26px; }
+    .rate-badge .ic-star { width: 40px; height: 40px; }
     .cov-badge { width: 24px; }
     .cov-badge .tag-num { font-size: 6.5px; }
     .dlg-rate-stars .rs { width: 22px; height: 22px; }
@@ -556,6 +557,32 @@
         </button>
       </div>
     </div>
+
+    <!-- фильтры в шапке: закреплены при прокрутке (решение владелицы) -->
+    <div class="toolbar">
+      <span class="count" id="count" aria-live="polite"></span>
+      <button class="filter-toggle" id="f-toggle" type="button" aria-expanded="false" aria-controls="filters">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+          <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/>
+        </svg>
+        <span id="f-toggle-label">Фильтры</span>
+      </button>
+    </div>
+
+    <div class="filters" id="filters" hidden>
+      <div class="filter-row">
+        <span class="filter-label">Издательство</span>
+        <div class="chip-row" id="f-pub" role="group" aria-label="Фильтр по издательству"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Год</span>
+        <div class="chip-row" id="f-year" role="group" aria-label="Фильтр по году"></div>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Оценка</span>
+        <div class="chip-row" id="f-rate" role="group" aria-label="Фильтр по оценке"></div>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -577,31 +604,6 @@
 </script>
 
 <main class="container" data-od-id="shelf">
-  <div class="toolbar">
-    <span class="count" id="count" aria-live="polite"></span>
-    <button class="filter-toggle" id="f-toggle" type="button" aria-expanded="false" aria-controls="filters">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
-        <path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/>
-      </svg>
-      <span id="f-toggle-label">Фильтры</span>
-    </button>
-  </div>
-
-  <div class="filters" id="filters" hidden>
-    <div class="filter-row">
-      <span class="filter-label">Издательство</span>
-      <div class="chip-row" id="f-pub" role="group" aria-label="Фильтр по издательству"></div>
-    </div>
-    <div class="filter-row">
-      <span class="filter-label">Год</span>
-      <div class="chip-row" id="f-year" role="group" aria-label="Фильтр по году"></div>
-    </div>
-    <div class="filter-row">
-      <span class="filter-label">Оценка</span>
-      <div class="chip-row" id="f-rate" role="group" aria-label="Фильтр по оценке"></div>
-    </div>
-  </div>
-
   <section class="shelf" id="shelf" aria-label="Книги"></section>
   <div id="sentinel" aria-hidden="true"></div>
 
