@@ -29,7 +29,7 @@ jobs:
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2>/dev/null
           SITE=$(mktemp -d)
-          cp -r index.html data.js ratings.js covers fonts README.md "$SITE/"
+          cp -r index.html data.js ratings.js assets covers fonts README.md "$SITE/"
           cd "$SITE"
           git init -q -b main
           git config user.name  "publish-bot"

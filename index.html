@@ -213,38 +213,48 @@
   }
   .tcov svg { width: 44px; height: 44px; opacity: 0.95; }
 
-  /* бейдж номера книги в серии */
+  /* бирка номера книги в серии — акварельный ассет по гайду владелицы */
   .cov-badge {
-    position: absolute; top: 8px; left: 8px; z-index: 2;
-    padding: 3px 8px;
-    border-radius: 999px;
-    background: var(--cov-ink);
-    color: var(--fg);
-    font-family: var(--font-mono);
-    font-size: 9px; letter-spacing: 0.07em; text-transform: uppercase;
-    box-shadow: 0 1px 2px color-mix(in oklch, var(--fg) 25%, transparent);
+    position: absolute; top: 6px; left: 8px; z-index: 2;
+    width: 32px; font-size: 0;
+    filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
+  }
+  .cov-badge .tag-skin { width: 100%; height: auto; display: block; }
+  .cov-badge .tag-num {
+    position: absolute; top: 42%; left: 0; width: 100%;
+    text-align: center; white-space: nowrap;
+    font-family: var(--font-body); font-weight: 700;
+    font-size: 8px; line-height: 1; color: #6b4a36;
+  }
+  .cov-badge .tag-star {
+    position: absolute; top: 68%; left: 50%;
+    width: 26%; transform: translateX(-50%);
   }
 
-  /* бейдж оценки книги — крупный, читается и на телефоне */
+  /* бейдж оценки книги — акварельная звезда по гайду владелицы */
   .rate-badge {
     position: absolute; top: 8px; right: 8px; z-index: 2;
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 12px 6px 10px;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px 4px 4px;
     border-radius: 999px;
-    background: var(--fg);
-    color: var(--cov-ink);
-    font-family: var(--font-mono);
-    font-size: 16px; font-weight: 700; line-height: 1;
-    box-shadow: 0 2px 6px color-mix(in oklch, var(--fg) 40%, transparent);
+    background: rgba(255, 253, 249, 0.86);
+    backdrop-filter: blur(2px);
+    font-family: var(--font-body); font-weight: 700;
+    font-size: 15px; line-height: 1; color: #6b4a36;
+    box-shadow: 0 1px 4px color-mix(in oklch, var(--fg) 28%, transparent);
   }
-  .rate-badge svg { width: 18px; height: 18px; fill: #f0b429; flex: none; }
+  .rate-badge .ic-star { width: 24px; height: 24px; flex: none; }
 
-  /* оценка в попапе: звёзды (в режиме выставления — кликабельные) */
-  .dlg-rate-stars { display: inline-flex; gap: 2px; }
-  .dlg-rate-stars .rs { font-size: 21px; line-height: 1; color: var(--border); padding: 0 1px; }
-  body.edit-on .dlg-rate-stars .rs { cursor: pointer; transition: transform 0.1s ease, color 0.1s ease; }
+  /* оценка в попапе: акварельные звёзды (в режиме выставления — кликабельные) */
+  .dlg-rate-stars { display: inline-flex; gap: 3px; }
+  .dlg-rate-stars .rs {
+    width: 26px; height: 26px; padding: 0;
+    filter: grayscale(0.9) brightness(1.4) contrast(0.85); opacity: 0.5;
+    transition: filter 0.12s ease, opacity 0.12s ease;
+  }
+  body.edit-on .dlg-rate-stars .rs { cursor: pointer; transition: transform 0.1s ease, filter 0.12s ease, opacity 0.12s ease; }
   body.edit-on .dlg-rate-stars .rs:hover { transform: scale(1.15); }
-  .dlg-rate-stars .rs.on { color: #f0b429; }
+  .dlg-rate-stars .rs.on { filter: none; opacity: 1; }
 
   /* фильтры каталога */
   .filters { display: grid; gap: 10px; margin-bottom: 8px; }
@@ -267,6 +277,7 @@
     transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
   }
   .chip svg { display: inline-block; width: 12px; height: 12px; fill: #f0b429; vertical-align: -2px; margin-right: 3px; }
+  .chip .ic-star { display: inline-block; width: 12px; height: 12px; vertical-align: -2px; margin-right: 3px; }
   .chip[hidden] { display: none; }
   .chip-more { padding-inline: 11px; letter-spacing: 0.12em; color: var(--muted); }
   .chip:hover { border-color: var(--fg); }
@@ -318,6 +329,13 @@
   .edit-status.err { color: var(--accent); }
   @media (max-width: 640px) {
     .edit-bar .edit-hint { display: none; }
+    /* звезда оценки и бирка серии — мельче на телефоне (гайд владелицы) */
+    .rate-badge { padding: 2px 8px 3px 3px; gap: 4px; font-size: 13px; }
+    .rate-badge .ic-star { width: 20px; height: 20px; }
+    .cov-badge { width: 24px; }
+    .cov-badge .tag-num { font-size: 6.5px; }
+    .dlg-rate-stars .rs { width: 22px; height: 22px; }
+    #d-rate .ic-star { width: 16px; height: 16px; }
   }
 
   /* окно ключа GitHub — ключ хранится только в браузере владельца */
@@ -444,8 +462,8 @@
   }
   .dlg-meta dd { margin: 0; font-size: 14.5px; }
   /* оценка в попапе — звезда и число в одну строку (общее правило делает каждый значок отдельной строкой) */
-  #d-rate { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-  #d-rate svg { width: 16px; height: 16px; fill: #f0b429; flex: none; }
+  #d-rate { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-weight: 700; color: #6b4a36; }
+  #d-rate .ic-star { width: 18px; height: 18px; flex: none; }
   .dlg-anno { font-size: 15px; line-height: 1.6; max-width: 58ch; }
 
   .dlg-series { margin-top: 22px; }
@@ -473,14 +491,12 @@
   .mini:hover .mini-cover { transform: translateY(-3px); }
   .mini-cover .tcov svg { width: 26px; height: 26px; }
   .mini-badge {
-    position: absolute; top: 5px; left: 5px; z-index: 2;
-    padding: 2px 6px;
-    border-radius: 999px;
-    background: var(--cov-ink);
-    color: var(--fg);
-    font-family: var(--font-mono);
-    font-size: 8.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    position: absolute; top: 4px; left: 4px; z-index: 2;
+    width: 22px;
+    filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
   }
+  .mini-badge .tag-num { font-size: 6px; top: 43%; }
+  .mini-badge .tag-star { display: none; }
   .mini-title {
     font-size: 10.5px; line-height: 1.3; color: var(--fg);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
@@ -696,7 +712,7 @@ var BATCH = 15;        /* 3 ряда по 5 — дальше подгрузка 
 var shown = 0;
 
 /* ─── оценки (1–5) ────────────────────────────────────────────────── */
-var STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.4 7 .8-5.2 4.8 1.5 6.9L12 17.5l-6.2 3.4 1.5-6.9L2.1 9.2l7-.8z"/></svg>';
+var STAR = '<img class="ic-star" src="assets/star.png" alt="">';
 /* режим выставления — только по секретной закладке; гости всегда в режиме просмотра */
 var EDIT = /(?:^|[?&])edit=250424(?:&|$)/.test(location.search);
 var LS_KEY = 'hl-ratings', LS_TOKEN = 'hl-token';
@@ -750,7 +766,7 @@ function rateBadgeHtml(b) {
 function rateStarsHtml(b) {
   var cur = rateOf(b) || 0, html = '<span class="dlg-rate-stars" data-id="' + b.id + '">';
   for (var i = 1; i <= 5; i++)
-    html += '<span class="rs' + (i <= cur ? ' on' : '') + '" data-r="' + i + '" role="button" tabindex="-1" aria-label="Оценка ' + i + '">★</span>';
+    html += '<img class="rs' + (i <= cur ? ' on' : '') + '" data-r="' + i + '" src="assets/star.png" alt="Оценка ' + i + '">';
   return html + '</span>';
 }
 if (EDIT) document.body.classList.add('edit-on');
@@ -778,7 +794,11 @@ function coverInner(b) {
   return '<span class="tcov">' + motifSvg(b.m, 'tcov-motif') + '</span>';
 }
 function badge(b) {
-  return b.s ? '<span class="cov-badge">кн. ' + b.s[1] + '</span>' : '';
+  return b.s
+    ? '<span class="cov-badge"><img class="tag-skin" src="assets/tag.png" alt="">' +
+        '<span class="tag-num">Кн. ' + b.s[1] + '</span>' +
+        '<img class="tag-star" src="assets/star.png" alt=""></span>'
+    : '';
 }
 function cardHtml(b) {
   return '<button class="card" data-id="' + b.id + '" style="--cov:var(' + b.c + ')">' +
@@ -1000,7 +1020,8 @@ function fillDialog(b) {
       return '<button class="mini" data-id="' + o.id + '" style="--cov:var(' + o.c + ')" ' +
              'aria-label="' + o.t + ' — книга ' + o.s[1] + '">' +
                '<span class="mini-cover' + (o.fit ? ' mat' : '') + '">' + coverInner(o) +
-                 '<span class="mini-badge">кн. ' + o.s[1] + '</span></span>' +
+                 '<span class="cov-badge mini-badge"><img class="tag-skin" src="assets/tag.png" alt="">' +
+                   '<span class="tag-num">Кн. ' + o.s[1] + '</span></span></span>' +
                '<span class="mini-title">' + o.t + '</span>' +
              '</button>';
     }).join('');
