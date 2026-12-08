@@ -217,15 +217,17 @@
 
   /* бирка номера книги в серии — готовая картинка из файла владелицы
      (assets/tags/kn-N.png: «Кн. 1»…«Кн. 15» с прозрачным фоном);
-     размеры — из файла (40/32/24px) +50% по решению владелицы:
-     браузер 60px, планшет 48px, мобильный 36px */
+     размеры — из файла (40/32/24px), решением владелицы +50% и затем −15%:
+     браузер 51px, планшет 41px, мобильный 31px.
+     Верх подобран так, чтобы плашка бирки встала на одну линию с бейджем «★ N»:
+     их центры совпадают (центр плашки — 59% высоты картинки), верхушка шнурка уходит за край обложки */
   .cov-badge {
-    position: absolute; top: 6px; left: 8px; z-index: 2;
+    position: absolute; top: -7px; left: 8px; z-index: 2;
     display: block;
-    width: 60px; height: auto;
+    width: 51px; height: auto;
     filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
   }
-  @media (max-width: 960px) { .cov-badge { width: 48px; } }
+  @media (max-width: 960px) { .cov-badge { top: -1px; width: 41px; } }
   /* запасная бирка — только для номера книги больше 15:
      пустая акварельная бирка (assets/tag.png) с номером текстом */
   .cov-badge .tag-skin { width: 100%; height: auto; display: block; }
@@ -234,7 +236,7 @@
     display: flex; align-items: center; justify-content: center;
     white-space: nowrap;
     font-family: var(--font-body); font-weight: 700;
-    font-size: 15px; line-height: 1; color: #5a4638;
+    font-size: 13px; line-height: 1; color: #5a4638;
   }
   .cov-badge .tag-star {
     position: absolute; top: 76%; left: 50%;
@@ -342,8 +344,8 @@
     /* звезда оценки и бирка серии — мельче на телефоне (гайд владелицы) */
     .rate-badge { padding: 2px 8px 3px 3px; gap: 4px; font-size: 13px; }
     .rate-badge .ic-star { width: 20px; height: 20px; }
-    .cov-badge { width: 36px; }
-    .cov-badge .tag-num { font-size: 9px; }
+    .cov-badge { top: 2px; width: 31px; }
+    .cov-badge .tag-num { font-size: 8px; }
     .dlg-rate-stars .rs { width: 22px; height: 22px; }
     #d-rate .ic-star { width: 16px; height: 16px; }
   }
@@ -502,10 +504,10 @@
   .mini-cover .tcov svg { width: 26px; height: 26px; }
   .mini-badge {
     position: absolute; top: 4px; left: 4px; z-index: 2;
-    width: 36px;
+    width: 31px;
     filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
   }
-  .mini-badge .tag-num { font-size: 9px; }
+  .mini-badge .tag-num { font-size: 7px; }
   .mini-badge .tag-star { display: none; }
   .mini-title {
     font-size: 10.5px; line-height: 1.3; color: var(--fg);
