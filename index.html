@@ -215,10 +215,12 @@
   }
   .tcov svg { width: 44px; height: 44px; opacity: 0.95; }
 
-  /* бирка номера книги в серии — акварельный ассет по гайду владелицы */
+  /* бирка номера книги в серии — акварельный ассет по гайду владелицы;
+     вдвое крупнее и полупрозрачна (решение владелицы) */
   .cov-badge {
     position: absolute; top: 6px; left: 8px; z-index: 2;
-    width: 32px; font-size: 0;
+    width: 64px; font-size: 0;
+    opacity: 0.85;
     filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 30%, transparent));
   }
   .cov-badge .tag-skin { width: 100%; height: auto; display: block; }
@@ -226,25 +228,26 @@
     position: absolute; top: 42%; left: 0; width: 100%;
     text-align: center; white-space: nowrap;
     font-family: var(--font-body); font-weight: 700;
-    font-size: 8px; line-height: 1; color: #6b4a36;
+    font-size: 16px; line-height: 1; color: #6b4a36;
   }
   .cov-badge .tag-star {
     position: absolute; top: 68%; left: 50%;
     width: 26%; transform: translateX(-50%);
   }
 
-  /* бейдж оценки книги — акварельная звезда по гайду владелицы;
-     плашка убрана (прозрачная, решением владелицы), число читается светлым ореолом */
+  /* бейдж оценки книги — акварельная звезда по гайду владелицы */
   .rate-badge {
     position: absolute; top: 8px; right: 8px; z-index: 2;
-    display: inline-flex; align-items: center; gap: 10px;
-    padding: 6px 8px 8px 6px;
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px 4px 4px;
+    border-radius: 999px;
+    background: rgba(255, 253, 249, 0.86);
+    backdrop-filter: blur(2px);
     font-family: var(--font-body); font-weight: 700;
-    font-size: 30px; line-height: 1; color: #6b4a36;
-    text-shadow: 0 1px 2px rgba(255, 253, 248, 0.95), 0 0 9px rgba(255, 253, 248, 0.85);
-    filter: drop-shadow(0 1px 2px color-mix(in oklch, var(--fg) 18%, transparent));
+    font-size: 15px; line-height: 1; color: #6b4a36;
+    box-shadow: 0 1px 4px color-mix(in oklch, var(--fg) 28%, transparent);
   }
-  .rate-badge .ic-star { width: 48px; height: 48px; flex: none; }
+  .rate-badge .ic-star { width: 24px; height: 24px; flex: none; }
 
   /* оценка в попапе: акварельные звёзды (в режиме выставления — кликабельные) */
   .dlg-rate-stars { display: inline-flex; gap: 3px; }
@@ -331,10 +334,10 @@
   @media (max-width: 640px) {
     .edit-bar .edit-hint { display: none; }
     /* звезда оценки и бирка серии — мельче на телефоне (гайд владелицы) */
-    .rate-badge { padding: 5px 6px 6px 5px; gap: 8px; font-size: 26px; }
-    .rate-badge .ic-star { width: 40px; height: 40px; }
-    .cov-badge { width: 24px; }
-    .cov-badge .tag-num { font-size: 6.5px; }
+    .rate-badge { padding: 2px 8px 3px 3px; gap: 4px; font-size: 13px; }
+    .rate-badge .ic-star { width: 20px; height: 20px; }
+    .cov-badge { width: 48px; }
+    .cov-badge .tag-num { font-size: 13px; }
     .dlg-rate-stars .rs { width: 22px; height: 22px; }
     #d-rate .ic-star { width: 16px; height: 16px; }
   }
