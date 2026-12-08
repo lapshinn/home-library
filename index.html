@@ -55,7 +55,7 @@
 
     --font-title: 'Pribambas', var(--font-display);
 
-    --mat: #f3efe7;  /* паспарту для широких (альбомных) обложек */
+    --mat: #ffffff;  /* паспарту для широких (альбомных) обложек — белое, решением владелицы */
   }
 
   /* шрифт заголовка: Миша Панфилов, mishapanfilov.ru, бесплатная лицензия */
@@ -175,6 +175,7 @@
   .card-cover {
     position: relative;
     width: 100%; aspect-ratio: 2 / 3;
+    border: 1px solid var(--border);  /* тонкая рамка вокруг блока обложки — решением владелицы */
     border-radius: var(--radius-cover);
     overflow: hidden;
     background: var(--cov, var(--c-slate));
@@ -462,6 +463,7 @@
   .mini-cover {
     position: relative;
     width: 100%; aspect-ratio: 2 / 3;
+    border: 1px solid var(--border);
     border-radius: 7px;
     overflow: hidden;
     background: var(--cov, var(--c-slate));
