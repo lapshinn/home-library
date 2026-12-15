@@ -881,20 +881,26 @@ var haystack = function (b) {
   return norm(b.t + ' ' + b.a.join(' ') + ' ' + (b.s ? SERIES[b.s[0]] : ''));
 };
 
+/* условия фильтров — маленькие функции: search() и пересчёт чипов не разойдутся */
+function matchPub(b, pub) { return !pub || b.pub === pub; }
+function matchYear(b, year) {
+  if (!year) return true;
+  var noYear = b.y === '—' || b.y == null;
+  return year === 'none' ? noYear : (!noYear && String(b.y) === year);
+}
+function matchRate(b, rate) {
+  if (!rate) return true;
+  var rr = rateOf(b);
+  return rate === 'none' ? !rr : rr === +rate;
+}
+
 function search() {
   var query = norm(q.value);
   currentList = BOOKS.filter(function (b) {
-    if (fPub && b.pub !== fPub) return false;
-    if (fYear) {
-      var noYear = b.y === '—' || b.y == null;
-      if (fYear === 'none' ? !noYear : (noYear || String(b.y) !== fYear)) return false;
-    }
-    if (fRate) {
-      var rr = rateOf(b);
-      if (fRate === 'none' ? !!rr : rr !== +fRate) return false;
-    }
-    return !query || haystack(b).indexOf(query) !== -1;
+    return matchPub(b, fPub) && matchYear(b, fYear) && matchRate(b, fRate) &&
+      (!query || haystack(b).indexOf(query) !== -1);
   });
+  renderFilters(); /* чипы пересобираем при каждом изменении — фильтры последовательные */
   applyList(true);
   updateChrome(query, currentList.length);
   var names = [];
@@ -905,8 +911,12 @@ function search() {
   document.getElementById('f-toggle').classList.toggle('on', names.length > 0);
 }
 
-/* ─── фильтры-чипы: свёрнуты по умолчанию, раскрываются и сворачиваются только кнопкой «Фильтры» (решение владельца) ── */
+/* ─── фильтры-чипы: последовательные — в каждом ряду только значения доступных книг;
+   панель сворачивается и раскрывается только кнопкой «Фильтры» (решение владельца) ── */
 var fPub = '', fYear = '', fRate = ''; /* '' = все; год: '2024' или 'none' = без года; оценка: '5'…'1' или 'none' = без оценки */
+var pubMore = false; /* «…» в издательствах раскрыта — остаётся раскрытой при пересборке */
+var pubBig = {}; /* издательства с 3+ книгами по всему каталогу */
+
 function setFiltersOpen(on) {
   document.getElementById('filters').hidden = !on;
   document.getElementById('f-toggle').setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -914,81 +924,125 @@ function setFiltersOpen(on) {
 document.getElementById('f-toggle').addEventListener('click', function () {
   setFiltersOpen(document.getElementById('filters').hidden);
 });
-function buildChips(rowEl, items, onPick, rest) {
-  /* rest — редкие значения: спрятаны за кнопкой «…», чтобы ряд не разрастался */
-  var html = '<button class="chip on" data-v="" type="button">Все</button>';
+
+/* книги, подходящие под поиск и все фильтры, кроме своего (who: 'pub' | 'year' | 'rate') */
+function poolExcept(who) {
+  var query = norm(q.value);
+  return BOOKS.filter(function (b) {
+    if (who !== 'pub' && !matchPub(b, fPub)) return false;
+    if (who !== 'year' && !matchYear(b, fYear)) return false;
+    if (who !== 'rate' && !matchRate(b, fRate)) return false;
+    return !query || haystack(b).indexOf(query) !== -1;
+  });
+}
+
+function renderRow(rowEl, sel, items, rest, expanded) {
+  /* rest — редкие издательства: спрятаны за кнопкой «…», чтобы ряд не разрастался */
+  var html = '<button class="chip' + (sel === '' ? ' on' : '') + '" data-v="" type="button">Все</button>';
   var i;
   for (i = 0; i < items.length; i++)
-    html += '<button class="chip" data-v="' + items[i].v + '" type="button">' + items[i].t + '</button>';
+    html += '<button class="chip' + (items[i].v === sel ? ' on' : '') + '" data-v="' + items[i].v + '" type="button">' + items[i].t + '</button>';
   if (rest && rest.length) {
-    html += '<button class="chip chip-more" type="button" aria-label="Показать остальные">…</button>';
+    if (!expanded) html += '<button class="chip chip-more" type="button" aria-label="Показать остальные">…</button>';
     for (i = 0; i < rest.length; i++)
-      html += '<button class="chip chip-rest" data-v="' + rest[i].v + '" type="button" hidden>' + rest[i].t + '</button>';
+      html += '<button class="chip chip-rest' + (rest[i].v === sel ? ' on' : '') + '" data-v="' + rest[i].v + '" type="button"' + (expanded ? '' : ' hidden') + '>' + rest[i].t + '</button>';
   }
   rowEl.innerHTML = html;
-  rowEl.addEventListener('click', function (e) {
-    var chip = e.target.closest('.chip');
-    if (!chip) return;
-    if (chip.classList.contains('chip-more')) { /* «…»: показать остальные, панель не сворачиваем */
-      Array.prototype.forEach.call(rowEl.querySelectorAll('.chip-rest'), function (c) { c.hidden = false; });
-      chip.remove();
-      return;
-    }
-    var wasOn = chip.classList.contains('on');
-    Array.prototype.forEach.call(rowEl.querySelectorAll('.chip'), function (c) { c.classList.remove('on'); });
-    if (wasOn) rowEl.querySelector('.chip[data-v=""]').classList.add('on');
-    else chip.classList.add('on');
-    onPick(wasOn ? '' : chip.dataset.v);
-  });
 }
-/* вернуть редкие значения за кнопку «…» */
-function collapseChips(rowEl) {
-  var more = rowEl.querySelector('.chip-more'), first = rowEl.querySelector('.chip-rest');
-  if (!first) return;
-  Array.prototype.forEach.call(rowEl.querySelectorAll('.chip-rest'), function (c) { c.hidden = true; });
-  if (!more) first.insertAdjacentHTML('beforebegin', '<button class="chip chip-more" type="button" aria-label="Показать остальные">…</button>');
-}
-function resetChips(rowId) {
-  var row = document.getElementById(rowId);
-  Array.prototype.forEach.call(row.querySelectorAll('.chip'), function (c) {
-    c.classList.toggle('on', c.dataset.v === '');
+
+function renderPubRow() {
+  var avail = {};
+  poolExcept('pub').forEach(function (b) {
+    if (pubBig[b.pub]) avail[b.pub] = (avail[b.pub] || 0) + 1;
   });
-}
-(function initFilters() {
-  var pubCounts = {}, yearCounts = {};
-  BOOKS.forEach(function (b) {
-    pubCounts[b.pub] = (pubCounts[b.pub] || 0) + 1;
-    var k = (b.y === '—' || b.y == null) ? 'none' : String(b.y);
-    yearCounts[k] = (yearCounts[k] || 0) + 1;
-  });
-  /* издательства с 3+ книгами: пять самых популярных (по числу книг) — сразу,
-     остальные — за кнопкой «…», по алфавиту */
-  var pubNames = Object.keys(pubCounts).filter(function (p) { return pubCounts[p] >= 3; });
-  var topPubs = pubNames.slice().sort(function (a, b) {
-    return pubCounts[b] - pubCounts[a] || a.localeCompare(b, 'ru');
+  /* пять самых популярных по числу доступных книг (при равенстве — по алфавиту) */
+  var top = Object.keys(avail).sort(function (a, b) {
+    return avail[b] - avail[a] || a.localeCompare(b, 'ru');
   }).slice(0, 5);
-  var restPubs = pubNames.filter(function (p) { return topPubs.indexOf(p) === -1; })
-    .sort(function (a, b) { return a.localeCompare(b, 'ru'); });
-  buildChips(document.getElementById('f-pub'),
-    topPubs.map(function (p) { return { v: p, t: p }; }),
-    function (v) { fPub = v; search(); },
-    restPubs.map(function (p) { return { v: p, t: p }; }));
-  var years = Object.keys(yearCounts).filter(function (k) { return k !== 'none'; })
+  var rest = Object.keys(avail).filter(function (p) { return top.indexOf(p) === -1; });
+  /* выбранное остаётся в своём фильтре, даже если доступных книг с ним не осталось */
+  if (fPub && top.indexOf(fPub) === -1 && rest.indexOf(fPub) === -1) rest.push(fPub);
+  rest.sort(function (a, b) { return a.localeCompare(b, 'ru'); });
+  /* выбранное среди «остальных» — показываем ряд раскрытым, иначе чипа не видно */
+  var expanded = pubMore || (!!fPub && top.indexOf(fPub) === -1);
+  renderRow(document.getElementById('f-pub'), fPub,
+    top.map(function (p) { return { v: p, t: p }; }),
+    rest.map(function (p) { return { v: p, t: p }; }), expanded);
+}
+
+function renderYearRow() {
+  var avail = {};
+  poolExcept('year').forEach(function (b) {
+    avail[(b.y === '—' || b.y == null) ? 'none' : String(b.y)] = true;
+  });
+  var keys = Object.keys(avail);
+  if (fYear && !avail[fYear]) keys.push(fYear); /* выбранное остаётся */
+  var items = keys.filter(function (k) { return k !== 'none'; })
     .sort(function (a, b) { return b - a; })
     .map(function (k) { return { v: k, t: k }; });
-  if (yearCounts['none']) years.push({ v: 'none', t: 'Без года' });
-  buildChips(document.getElementById('f-year'), years, function (v) { fYear = v; search(); });
-  var rates = [5, 4, 3, 2, 1].map(function (n) { return { v: String(n), t: STAR + n }; });
-  rates.push({ v: 'none', t: 'Без оценки' });
-  buildChips(document.getElementById('f-rate'), rates, function (v) { fRate = v; search(); });
+  if (avail['none'] || fYear === 'none') items.push({ v: 'none', t: 'Без года' }); /* «Без года» в конце */
+  renderRow(document.getElementById('f-year'), fYear, items);
+}
+
+function renderRateRow() {
+  var avail = {};
+  poolExcept('rate').forEach(function (b) {
+    var rr = rateOf(b);
+    avail[rr ? String(rr) : 'none'] = true;
+  });
+  var items = [5, 4, 3, 2, 1, 'none'].filter(function (k) { return avail[String(k)] || String(k) === fRate; })
+    .map(function (k) { return { v: String(k), t: k === 'none' ? 'Без оценки' : STAR + k }; });
+  renderRow(document.getElementById('f-rate'), fRate, items);
+}
+
+function renderFilters() {
+  renderPubRow();
+  renderYearRow();
+  renderRateRow();
+}
+
+/* клик вешаем на ряд: чипы при пересборке заменяются целиком */
+document.getElementById('f-pub').addEventListener('click', function (e) {
+  var chip = e.target.closest('.chip');
+  if (!chip) return;
+  if (chip.classList.contains('chip-more')) { /* «…»: раскрыть остальные, панель не сворачиваем */
+    pubMore = true;
+    renderPubRow();
+    return;
+  }
+  fPub = chip.classList.contains('on') ? '' : chip.dataset.v;
+  search();
+});
+document.getElementById('f-year').addEventListener('click', function (e) {
+  var chip = e.target.closest('.chip');
+  if (!chip || chip.classList.contains('chip-more')) return;
+  fYear = chip.classList.contains('on') ? '' : chip.dataset.v;
+  search();
+});
+document.getElementById('f-rate').addEventListener('click', function (e) {
+  var chip = e.target.closest('.chip');
+  if (!chip || chip.classList.contains('chip-more')) return;
+  fRate = chip.classList.contains('on') ? '' : chip.dataset.v;
+  search();
+});
+
+(function initFilters() {
+  var counts = {};
+  BOOKS.forEach(function (b) { counts[b.pub] = (counts[b.pub] || 0) + 1; });
+  for (var p in counts) if (counts[p] >= 3) pubBig[p] = true;
+  renderFilters(); /* первый показ чипов; дальше ряды пересобираются при каждом изменении */
 })();
 
 q.addEventListener('input', search);
+/* сброс трёх фильтров и «…», БЕЗ строки поиска — для кнопки «Сбросить» */
+function clearFilters() {
+  fPub = fYear = fRate = '';
+  pubMore = false;
+  renderFilters();
+}
 function resetSearch() {
   q.value = '';
-  fPub = fYear = fRate = '';
-  resetChips('f-pub'); resetChips('f-year'); resetChips('f-rate');
-  collapseChips(document.getElementById('f-pub'));
+  clearFilters();
   search(); q.focus();
 }
 qClear.addEventListener('click', resetSearch);
