@@ -447,13 +447,6 @@
   .dlg-cover .tcov svg { width: 52px; height: 52px; }
 
   .dlg-body { min-width: 0; padding-right: 26px; }
-  .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase;
-    color: var(--accent);
-    margin-bottom: 10px;
-    min-height: 13px;
-  }
   .dlg-title {
     font-family: var(--font-display);
     font-size: var(--fs-h2); line-height: 1.18;
@@ -647,13 +640,13 @@
     </button>
     <div class="dlg-cover" id="d-cover" aria-hidden="true"></div>
     <div class="dlg-body">
-      <p class="eyebrow" id="d-eyebrow"></p>
       <h2 class="dlg-title" id="d-title"></h2>
       <p class="dlg-authors" id="d-authors"></p>
       <dl class="dlg-meta">
         <div><dt>Издательство</dt><dd id="d-pub"></dd></div>
         <div><dt>Год</dt><dd id="d-year" class="num"></dd></div>
         <div><dt>Возраст</dt><dd id="d-age"></dd></div>
+        <div id="d-series-row" hidden><dt>Серия</dt><dd id="d-series-val"></dd></div>
         <div id="d-rate-row" hidden><dt>Оценка</dt><dd id="d-rate" class="num"></dd></div>
       </dl>
       <p class="dlg-anno" id="d-anno"></p>
@@ -1018,13 +1011,20 @@ function syncCoverW() {
 
 function fillDialog(b) {
   var seriesName = b.s ? SERIES[b.s[0]] : '';
-  document.getElementById('d-eyebrow').textContent =
-    seriesName ? 'Серия «' + seriesName + '» · книга ' + b.s[1] : '';
   document.getElementById('d-title').textContent = b.t;
   document.getElementById('d-authors').textContent = b.a.join(', ');
   document.getElementById('d-pub').textContent = b.pub;
   document.getElementById('d-year').textContent = b.y;
   document.getElementById('d-age').textContent = b.age;
+
+  /* серия — ячейкой в строке сведений; у книги без серии ячейка спрятана */
+  var seriesRow = document.getElementById('d-series-row');
+  seriesRow.hidden = !b.s;
+  if (b.s) {
+    document.getElementById('d-series-val').textContent =
+      '«' + seriesName + '» · книга ' + b.s[1];
+  }
+
   document.getElementById('d-anno').textContent = b.an;
 
   var rb = rateOf(b);
