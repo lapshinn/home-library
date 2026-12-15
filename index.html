@@ -1000,6 +1000,7 @@ document.getElementById('empty-reset').addEventListener('click', resetSearch);
 var overlay = document.getElementById('overlay');
 var dialog = overlay.querySelector('.dialog');
 var lastOpenerId = null;
+var scrollbarW = 0; /* ширина полосы прокрутки на момент открытия попапа */
 
 function byId(id) {
   for (var i = 0; i < BOOKS.length; i++) if (BOOKS[i].id === id) return BOOKS[i];
@@ -1056,6 +1057,8 @@ function openDialog(id) {
   overlay.classList.remove('show');
   void overlay.offsetWidth; /* фиксируем начальное состояние, чтобы сработала анимация */
   overlay.classList.add('show');
+  scrollbarW = window.innerWidth - document.documentElement.clientWidth;
+  if (scrollbarW > 0) document.body.style.paddingRight = scrollbarW + 'px'; /* поле заменяет исчезнувшую полосу, чтобы страница не сдвигалась */
   document.body.style.overflow = 'hidden';
   document.getElementById('d-close').focus();
 }
@@ -1063,6 +1066,7 @@ function openDialog(id) {
 function closeDialog() {
   overlay.classList.remove('show');
   document.body.style.overflow = '';
+  document.body.style.paddingRight = '';
   setTimeout(function () { overlay.hidden = true; }, 170);
   if (lastOpenerId) {
     var btn = document.querySelector('.card[data-id="' + lastOpenerId + '"]');
