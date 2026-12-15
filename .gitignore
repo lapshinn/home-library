@@ -1,0 +1,13 @@
+# Служебное
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Локальные доступы и секреты — никогда не коммитить
+.env
+.env.local
+*.local.json
+
+# Инструменты
+node_modules/
+*.log
