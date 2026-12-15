@@ -905,7 +905,7 @@ function search() {
   document.getElementById('f-toggle').classList.toggle('on', names.length > 0);
 }
 
-/* ─── фильтры-чипы: свёрнуты по умолчанию, после выбора сворачиваются ── */
+/* ─── фильтры-чипы: свёрнуты по умолчанию, раскрываются и сворачиваются только кнопкой «Фильтры» (решение владельца) ── */
 var fPub = '', fYear = '', fRate = ''; /* '' = все; год: '2024' или 'none' = без года; оценка: '5'…'1' или 'none' = без оценки */
 function setFiltersOpen(on) {
   document.getElementById('filters').hidden = !on;
@@ -939,7 +939,6 @@ function buildChips(rowEl, items, onPick, rest) {
     if (wasOn) rowEl.querySelector('.chip[data-v=""]').classList.add('on');
     else chip.classList.add('on');
     onPick(wasOn ? '' : chip.dataset.v);
-    setFiltersOpen(false); /* применили — снова свернули */
   });
 }
 /* вернуть редкие значения за кнопку «…» */
@@ -990,7 +989,6 @@ function resetSearch() {
   fPub = fYear = fRate = '';
   resetChips('f-pub'); resetChips('f-year'); resetChips('f-rate');
   collapseChips(document.getElementById('f-pub'));
-  setFiltersOpen(false);
   search(); q.focus();
 }
 qClear.addEventListener('click', resetSearch);
