@@ -417,10 +417,15 @@
     overscroll-behavior: contain;
   }
   .overlay.show { opacity: 1; }
-  .dialog {
+  /* рамка попапа: держит ширину окна, к её краям крепятся стрелки листания */
+  .dlg-frame {
     position: relative;
     /* ширина = обложка + 556 (рамки 2 + поля 56 + зазор 28 + текст 470), чтобы текст не сузился */
     width: min(calc(556px + var(--cover-w, 226px)), 100%);
+  }
+  .dialog {
+    position: relative;
+    width: 100%;
     max-height: min(86vh, 720px);
     overflow: auto;
     display: grid; grid-template-columns: var(--cover-w, 226px) 1fr; gap: 28px;
@@ -442,6 +447,18 @@
     z-index: 3;
   }
   .dlg-close:hover { background: var(--fg-soft); color: var(--fg); }
+  /* стрелки листания книг по кругу — круглые, наполовину выступают за края окна */
+  .dlg-nav {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 44px; height: 44px;
+    display: grid; place-items: center;
+    border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface); color: var(--muted);
+    z-index: 4; /* поверх окна: край стрелки не должен прятаться под .dialog */
+  }
+  .dlg-prev { left: -22px; }
+  .dlg-next { right: -22px; }
+  .dlg-nav:hover { background: var(--fg-soft); color: var(--fg); }
   .dlg-cover { width: 100%; max-width: var(--cover-w, 226px); }
   .dlg-cover .card-cover { transition: none; }
   .dlg-cover .tcov svg { width: 52px; height: 52px; }
@@ -530,6 +547,10 @@
     .dlg-cover { max-width: var(--cover-w, 160px); margin-inline: auto; }
     .dlg-body { padding-right: 0; }
     .card-title { font-size: 14px; }
+    /* за краем окна на телефоне места нет — стрелки внутри, фон чуть прозрачный */
+    .dlg-nav { background: color-mix(in oklch, var(--surface) 85%, transparent); }
+    .dlg-prev { left: 8px; }
+    .dlg-next { right: 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
@@ -630,9 +651,15 @@
   </div>
 </footer>
 
-<!-- попап книги -->
+<!-- попап книги: рамка держит стрелки листания, окно — между ними -->
 <div class="overlay" id="overlay" hidden>
-  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d-title" data-od-id="dialog">
+  <div class="dlg-frame">
+    <button class="dlg-nav dlg-prev" type="button" aria-label="Предыдущая книга">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M15 5l-7 7 7 7"/>
+      </svg>
+    </button>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d-title" data-od-id="dialog">
     <button class="dlg-close" id="d-close" aria-label="Закрыть">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M6 6l12 12M18 6 6 18"/>
@@ -655,6 +682,11 @@
         <div class="mini-row" id="d-minis"></div>
       </section>
     </div>
+    <button class="dlg-nav dlg-next" type="button" aria-label="Следующая книга">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M9 5l7 7-7 7"/>
+      </svg>
+    </button>
   </div>
 </div>
 
@@ -992,8 +1024,11 @@ document.getElementById('empty-reset').addEventListener('click', resetSearch);
 
 /* ─── попап ──────────────────────────────────────────────────────── */
 var overlay = document.getElementById('overlay');
+var frame = overlay.querySelector('.dlg-frame');
 var dialog = overlay.querySelector('.dialog');
-var lastOpenerId = null;
+var dlgPrev = frame.querySelector('.dlg-prev');
+var dlgNext = frame.querySelector('.dlg-next');
+var currentId = null; /* книга, открытая в попапе сейчас */
 var scrollbarW = 0; /* ширина полосы прокрутки на момент открытия попапа */
 
 function byId(id) {
@@ -1001,15 +1036,17 @@ function byId(id) {
   return null;
 }
 
-/* ширина обложки в попапе — как у карточки в списке; карточек нет — не трогаем */
+/* ширина обложки в попапе — как у карточки в списке; карточек нет — не трогаем.
+   Переменная --cover-w нужна рамке .dlg-frame, окно наследует её */
 function syncCoverW() {
   var c = document.querySelector('#shelf .card .card-cover');
   if (!c) return;
   var w = c.getBoundingClientRect().width;
-  if (w > 0) dialog.style.setProperty('--cover-w', w.toFixed(2) + 'px');
+  if (w > 0) frame.style.setProperty('--cover-w', w.toFixed(2) + 'px');
 }
 
 function fillDialog(b) {
+  currentId = b.id;
   var seriesName = b.s ? SERIES[b.s[0]] : '';
   document.getElementById('d-title').textContent = b.t;
   document.getElementById('d-authors').textContent = b.a.join(', ');
@@ -1056,12 +1093,43 @@ function fillDialog(b) {
     }).join('');
   }
   syncCoverW();
+  syncNav();
 }
+
+/* показать книгу в попапе: заполнить и прокрутить наверх */
+function showBook(id) {
+  var b = byId(id);
+  if (!b) return;
+  fillDialog(b);
+  dialog.scrollTop = 0;
+}
+
+/* индекс книги в текущем списке полки (поиск и фильтры уже учтены); нет в списке — -1 */
+function listIndex(id) {
+  for (var i = 0; i < currentList.length; i++) if (currentList[i].id === id) return i;
+  return -1;
+}
+
+/* стрелки нужны, только когда книгу можно листать: в списке есть другие книги */
+function syncNav() {
+  var hide = currentList.length < 2 || listIndex(currentId) === -1;
+  dlgPrev.hidden = hide;
+  dlgNext.hidden = hide;
+}
+
+/* шаг листания по кругу: за последней — первая, перед первой — последняя */
+function navStep(dir) {
+  var i = listIndex(currentId);
+  if (i === -1) return;
+  var n = currentList.length;
+  showBook(currentList[(i + dir + n) % n].id);
+}
+dlgPrev.addEventListener('click', function () { navStep(-1); });
+dlgNext.addEventListener('click', function () { navStep(1); });
 
 function openDialog(id) {
   var b = byId(id);
   if (!b) return;
-  lastOpenerId = id;
   fillDialog(b);
   overlay.hidden = false;
   overlay.classList.remove('show');
@@ -1078,11 +1146,17 @@ function closeDialog() {
   document.body.style.overflow = '';
   document.body.style.paddingRight = '';
   setTimeout(function () { overlay.hidden = true; }, 170);
-  if (lastOpenerId) {
-    var btn = document.querySelector('.card[data-id="' + lastOpenerId + '"]');
-    if (btn) btn.focus();
-    lastOpenerId = null;
+  /* вернуться к книге, которую смотрели последней, а не к той, откуда открыли */
+  var id = currentId;
+  currentId = null;
+  if (!id) return;
+  var btn = document.querySelector('.card[data-id="' + id + '"]');
+  /* карточки на полке нет — она в непрогруженных партиях: догружаем, пока не появится */
+  while (!btn && shown < currentList.length) {
+    applyList(false);
+    btn = document.querySelector('.card[data-id="' + id + '"]');
   }
+  if (btn) btn.focus(); /* фокус сам прокрутит полку к карточке */
 }
 
 shelf.addEventListener('click', function (e) {
@@ -1243,8 +1317,8 @@ function saveToSite() {
       RATINGS = map;
       saveDraft();
       Array.prototype.forEach.call(shelf.querySelectorAll('.card'), function (c) { refreshCardBadge(c.dataset.id); });
-      if (!overlay.hidden && lastOpenerId) {
-        var ob = byId(lastOpenerId);
+      if (!overlay.hidden && currentId) {
+        var ob = byId(currentId);
         if (ob) document.getElementById('d-rate').innerHTML = rateStarsHtml(ob);
       }
       updateEditCount();
@@ -1309,8 +1383,7 @@ if (EDIT) {
 document.getElementById('d-minis').addEventListener('click', function (e) {
   var mini = e.target.closest('.mini');
   if (mini) {
-    fillDialog(byId(mini.dataset.id));
-    dialog.scrollTop = 0;
+    showBook(mini.dataset.id);
     document.getElementById('d-close').focus();
   }
 });
@@ -1322,7 +1395,10 @@ document.addEventListener('keydown', function (e) {
   if (overlay.hidden) return;
   if (e.key === 'Escape') { closeDialog(); return; }
   if (e.key !== 'Tab') return;
-  var f = dialog.querySelectorAll('button');
+  /* по всем кнопкам рамки: «назад» → попап → «вперёд»; скрытые стрелки пропускаем */
+  var all = frame.querySelectorAll('button');
+  var f = [];
+  for (var i = 0; i < all.length; i++) if (!all[i].hidden) f.push(all[i]);
   var first = f[0], last = f[f.length - 1];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
