@@ -553,18 +553,38 @@
 
   /* ─── адаптив ────────────────────────────────────────────────────── */
   @media (max-width: 719px) {
+    /* на телефоне за краями окна места нет — стрелки уходят в нижнюю строку попапа,
+       а рамка забирает у окна вид карточки (рамку, скругление, тень) */
+    .dlg-frame {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-areas: "dialog dialog" "prev next";
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: 0 24px 60px -18px color-mix(in oklch, var(--fg) 55%, transparent);
+    }
     .dialog {
+      grid-area: dialog;
       grid-template-columns: 1fr;
       gap: 18px; padding: 24px 20px 22px;
-      max-height: 88vh;
+      max-height: calc(88vh - 48px);  /* окно + строка стрелок (46px и рамка) = прежние 88vh */
+      border: 0; border-radius: 0;
+      box-shadow: none;
+      transform: none;
     }
     .dlg-cover { max-width: var(--cover-w, 160px); margin-inline: auto; }
     .dlg-body { padding-right: 0; }
     .card-title { font-size: 14px; }
-    /* за краем окна на телефоне места нет — стрелки внутри, фон чуть прозрачный */
-    .dlg-nav { background: color-mix(in oklch, var(--surface) 85%, transparent); }
-    .dlg-prev { left: 8px; }
-    .dlg-next { right: 8px; }
+    .dlg-nav {
+      position: static; transform: none;
+      width: auto; height: 46px;
+      border: 0; border-radius: 0;
+      border-top: 1px solid var(--border);
+    }
+    .dlg-prev { grid-area: prev; border-right: 1px solid var(--border); }
+    .dlg-next { grid-area: next; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
