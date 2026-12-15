@@ -1012,8 +1012,8 @@ function byId(id) {
 function syncCoverW() {
   var c = document.querySelector('#shelf .card .card-cover');
   if (!c) return;
-  var w = Math.round(c.getBoundingClientRect().width);
-  if (w > 0) dialog.style.setProperty('--cover-w', w + 'px');
+  var w = c.getBoundingClientRect().width;
+  if (w > 0) dialog.style.setProperty('--cover-w', w.toFixed(2) + 'px');
 }
 
 function fillDialog(b) {
