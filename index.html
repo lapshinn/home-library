@@ -660,27 +660,28 @@
       </svg>
     </button>
     <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="d-title" data-od-id="dialog">
-    <button class="dlg-close" id="d-close" aria-label="Закрыть">
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M6 6l12 12M18 6 6 18"/>
-      </svg>
-    </button>
-    <div class="dlg-cover" id="d-cover" aria-hidden="true"></div>
-    <div class="dlg-body">
-      <h2 class="dlg-title" id="d-title"></h2>
-      <p class="dlg-authors" id="d-authors"></p>
-      <dl class="dlg-meta">
-        <div><dt>Издательство</dt><dd id="d-pub"></dd></div>
-        <div><dt>Год</dt><dd id="d-year" class="num"></dd></div>
-        <div><dt>Возраст</dt><dd id="d-age"></dd></div>
-        <div id="d-series-row" hidden><dt>Серия</dt><dd id="d-series-val"></dd></div>
-        <div id="d-rate-row" hidden><dt>Оценка</dt><dd id="d-rate" class="num"></dd></div>
-      </dl>
-      <p class="dlg-anno" id="d-anno"></p>
-      <section class="dlg-series" id="d-series" hidden aria-labelledby="d-series-h">
-        <h3 id="d-series-h"></h3>
-        <div class="mini-row" id="d-minis"></div>
-      </section>
+      <button class="dlg-close" id="d-close" aria-label="Закрыть">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18"/>
+        </svg>
+      </button>
+      <div class="dlg-cover" id="d-cover" aria-hidden="true"></div>
+      <div class="dlg-body">
+        <h2 class="dlg-title" id="d-title"></h2>
+        <p class="dlg-authors" id="d-authors"></p>
+        <dl class="dlg-meta">
+          <div><dt>Издательство</dt><dd id="d-pub"></dd></div>
+          <div><dt>Год</dt><dd id="d-year" class="num"></dd></div>
+          <div><dt>Возраст</dt><dd id="d-age"></dd></div>
+          <div id="d-series-row" hidden><dt>Серия</dt><dd id="d-series-val"></dd></div>
+          <div id="d-rate-row" hidden><dt>Оценка</dt><dd id="d-rate" class="num"></dd></div>
+        </dl>
+        <p class="dlg-anno" id="d-anno"></p>
+        <section class="dlg-series" id="d-series" hidden aria-labelledby="d-series-h">
+          <h3 id="d-series-h"></h3>
+          <div class="mini-row" id="d-minis"></div>
+        </section>
+      </div>
     </div>
     <button class="dlg-nav dlg-next" type="button" aria-label="Следующая книга">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -1395,10 +1396,10 @@ document.addEventListener('keydown', function (e) {
   if (overlay.hidden) return;
   if (e.key === 'Escape') { closeDialog(); return; }
   if (e.key !== 'Tab') return;
-  /* по всем кнопкам рамки: «назад» → попап → «вперёд»; скрытые стрелки пропускаем */
+  /* по всем кнопкам рамки: «назад» → попап → «вперёд»; скрытые (стрелки, мини-обложки) пропускаем */
   var all = frame.querySelectorAll('button');
   var f = [];
-  for (var i = 0; i < all.length; i++) if (!all[i].hidden) f.push(all[i]);
+  for (var i = 0; i < all.length; i++) if (!all[i].hidden && !all[i].closest('[hidden]')) f.push(all[i]);
   var first = f[0], last = f[f.length - 1];
   if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
