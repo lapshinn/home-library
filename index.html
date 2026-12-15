@@ -405,6 +405,32 @@
     margin-top: -4px;
   }
 
+  /* ─── ячейка полки: карточка + тихая ссылка «Поделиться» ─────────── */
+  .cell {
+    display: flex; flex-direction: column;
+    min-width: 0;  /* как у карточки: сетка может сжимать, текст — обрезаться */
+  }
+  .cell .card { width: 100%; }  /* карточка тянется на всю ячейку — вид прежний */
+  .card-share {
+    position: relative;  /* точка отсчёта для расширенной зоны нажатия ::after */
+    align-self: flex-start;
+    margin-top: 7px;  /* отступ от автора заметный, но меньше внутреннего шага карточки */
+    padding: 0; border: 0; background: none;
+    font: inherit; font-size: 12.5px;
+    color: var(--muted);
+    text-align: left;
+    text-decoration: underline;  /* тонкое постоянное подчёркивание — тихо, но видно, что ссылка */
+    text-decoration-color: color-mix(in oklch, var(--muted) 45%, transparent);
+    text-underline-offset: 3px;
+    transition: color 0.15s ease;
+  }
+  .card-share:hover { color: var(--fg); text-decoration-color: currentColor; }
+  .card-share.is-done { color: var(--accent); }
+  /* зона нажатия ≥32px по высоте: торчит только в свободные зазоры полки,
+     на автора и соседние карточки не наползает (зазор полки 14px — зоны по 6px) */
+  .card-share::after { content: ''; position: absolute; inset: -7px -6px -12px; }
+  @media (max-width: 640px) { .card-share { font-size: 12px; } }
+
   /* ─── пустой результат ───────────────────────────────────────────── */
   .empty { text-align: center; padding: 72px 20px 96px; }
   .empty svg { width: 40px; height: 40px; margin: 0 auto 16px; color: var(--muted); }
@@ -894,6 +920,18 @@ function cardHtml(b) {
            '<span class="card-author">' + b.a.join(', ') + '</span>' +
          '</button>';
 }
+/* экранирование текста для атрибута (название книги в aria-label ссылки) */
+function escAttr(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+}
+/* ячейка полки: карточка + ссылка «Поделиться» отдельной строкой под ней;
+   кнопку в кнопку вложить нельзя, поэтому карточку обёртывает .cell */
+function cellHtml(b) {
+  return '<div class="cell">' + cardHtml(b) +
+           '<button class="card-share" type="button" data-id="' + b.id + '"' +
+             ' aria-label="Поделиться: ' + escAttr(b.t) + '">Поделиться</button>' +
+         '</div>';
+}
 
 function plural(n, one, few, many) {
   if (n % 100 >= 11 && n % 100 <= 14) return many;
@@ -906,7 +944,7 @@ function applyList(reset) {
   if (reset) { shown = 0; shelf.innerHTML = ''; }
   var next = currentList.slice(shown, shown + BATCH);
   shown += next.length;
-  shelf.insertAdjacentHTML('beforeend', next.map(cardHtml).join(''));
+  shelf.insertAdjacentHTML('beforeend', next.map(cellHtml).join(''));
 }
 
 function updateChrome(query, total) {
@@ -1254,7 +1292,38 @@ function closeDialog() {
   if (btn) btn.focus(); /* фокус сам прокрутит полку к карточке */
 }
 
+/* ─── «Поделиться» в карточке: копирование текста о книге ────────── */
+function shareText(b) {
+  var lines = [
+    'Название: ' + b.t,
+    (b.a.length > 1 ? 'Авторы: ' : 'Автор: ') + b.a.join(', ')
+  ];
+  if (b.an) lines.push('Описание: ' + b.an);  /* без аннотации строки нет */
+  return lines.join('\n');
+}
+function shareBook(btn) {
+  var b = byId(btn.dataset.id);
+  if (!b) return;
+  copyText(shareText(b), function () {
+    btn.textContent = 'Скопировано';
+    btn.classList.add('is-done');
+    if (btn.shareTimer) clearTimeout(btn.shareTimer);  /* повторное нажатие перезапускает отсчёт */
+    btn.shareTimer = setTimeout(function () {
+      btn.textContent = 'Поделиться';
+      btn.classList.remove('is-done');
+      btn.shareTimer = null;
+    }, 1600);
+  }, function () {
+    if (btn.shareTimer) { clearTimeout(btn.shareTimer); btn.shareTimer = null; }
+    btn.textContent = 'Поделиться';  /* «Скопировано» не показываем — копирования не было */
+    btn.classList.remove('is-done');
+    window.prompt('Скопируйте текст вручную (Ctrl+C):', shareText(b));
+  });
+}
+
 shelf.addEventListener('click', function (e) {
+  var share = e.target.closest('.card-share');  /* «Поделиться» — окно книги не открывает */
+  if (share) { shareBook(share); return; }
   var card = e.target.closest('.card');
   if (card) openDialog(card.dataset.id);
 });
@@ -1290,17 +1359,21 @@ function updateEditCount() {
   document.getElementById('edit-count').textContent =
     'Оценено: ' + n + ' из ' + BOOKS.length + (k ? ' · не сохранено: ' + k : '');
 }
-function fallbackCopy(text, done) {
+function fallbackCopy(text, done, fail) {
   var ta = document.createElement('textarea');
   ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
   document.body.appendChild(ta); ta.select();
-  try { document.execCommand('copy'); done(); } catch (err) {}
-  document.body.removeChild(ta);
+  var copied = null;  /* true/false — что вернул execCommand; null — он бросил исключение */
+  try { copied = document.execCommand('copy'); } catch (err) {}
+  document.body.removeChild(ta);  /* textarea убираем всегда, даже после исключения */
+  if (fail) { if (copied) done(); else fail(); }  /* новый вызов: «Скопировано» — только если скопировалось */
+  else if (copied !== null) done();  /* старые вызовы — как раньше: done(), если исключения не было */
 }
-function copyText(text, done) {
+/* fail — необязательный третий параметр: старые вызовы (без него) ведут себя как раньше */
+function copyText(text, done, fail) {
   if (navigator.clipboard && navigator.clipboard.writeText)
-    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
-  else fallbackCopy(text, done);
+    navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done, fail); });
+  else fallbackCopy(text, done, fail);
 }
 
 /* ─── сохранение оценок на сайт: запись ratings.js в репозиторий через GitHub ── */
