@@ -312,6 +312,20 @@
   .filter-toggle:hover { border-color: var(--fg); }
   .filter-toggle.on { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
 
+  /* строка действий панели: «Сбросить» прижата вправо */
+  .filter-actions { display: flex; justify-content: flex-end; }
+  .filter-reset {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    font-size: 12.5px; line-height: 1.4;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+  .filter-reset:hover:not([disabled]) { border-color: var(--fg); color: var(--fg); }
+  .filter-reset[disabled] { opacity: 0.45; cursor: default; }
+
   /* панель режима выставления; под затемнением попапа книги, чтобы не перекрывать его */
   .edit-bar {
     position: fixed; left: 50%; bottom: 18px; z-index: 40;
@@ -581,6 +595,7 @@
     </div>
 
     <div class="filters" id="filters" hidden>
+      <div class="filter-actions"><button class="filter-reset" id="f-reset" type="button" disabled>Сбросить</button></div>
       <div class="filter-row">
         <span class="filter-label">Издательство</span>
         <div class="chip-row" id="f-pub" role="group" aria-label="Фильтр по издательству"></div>
@@ -909,6 +924,8 @@ function search() {
   if (fRate) names.push(fRate === 'none' ? 'Без оценки' : '★ ' + fRate);
   document.getElementById('f-toggle-label').textContent = names.length ? 'Фильтры: ' + names.join(' · ') : 'Фильтры';
   document.getElementById('f-toggle').classList.toggle('on', names.length > 0);
+  /* «Сбросить» приглушена, пока фильтры и поиск пусты */
+  document.getElementById('f-reset').disabled = !query && !fPub && !fYear && !fRate;
 }
 
 /* ─── фильтры-чипы: последовательные — в каждом ряду только значения доступных книг;
@@ -1040,13 +1057,19 @@ function clearFilters() {
   pubMore = false;
   renderFilters();
 }
-function resetSearch() {
+/* общий сброс поиска и фильтров — для крестика, «Показать все книги» и «Сбросить» */
+function resetAll() {
   q.value = '';
   clearFilters();
-  search(); q.focus();
+  search();
+}
+function resetSearch() {
+  resetAll(); q.focus(); /* фокус в поиск — только у крестика и пустого состояния */
 }
 qClear.addEventListener('click', resetSearch);
 document.getElementById('empty-reset').addEventListener('click', resetSearch);
+/* «Сбросить» в панели: без фокуса в поле, чтобы на телефоне не выскочила клавиатура */
+document.getElementById('f-reset').addEventListener('click', resetAll);
 
 /* ─── попап ──────────────────────────────────────────────────────── */
 var overlay = document.getElementById('overlay');
