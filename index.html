@@ -419,10 +419,11 @@
   .overlay.show { opacity: 1; }
   .dialog {
     position: relative;
-    width: min(760px, 100%);
+    /* ширина = обложка + 556 (рамки 2 + поля 56 + зазор 28 + текст 470), чтобы текст не сузился */
+    width: min(calc(556px + var(--cover-w, 226px)), 100%);
     max-height: min(86vh, 720px);
     overflow: auto;
-    display: grid; grid-template-columns: 204px 1fr; gap: 28px;
+    display: grid; grid-template-columns: var(--cover-w, 226px) 1fr; gap: 28px;
     background: var(--surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
@@ -441,7 +442,7 @@
     z-index: 3;
   }
   .dlg-close:hover { background: var(--fg-soft); color: var(--fg); }
-  .dlg-cover { width: 100%; max-width: 204px; }
+  .dlg-cover { width: 100%; max-width: var(--cover-w, 226px); }
   .dlg-cover .card-cover { transition: none; }
   .dlg-cover .tcov svg { width: 52px; height: 52px; }
 
@@ -533,7 +534,7 @@
       gap: 18px; padding: 24px 20px 22px;
       max-height: 88vh;
     }
-    .dlg-cover { max-width: 132px; margin-inline: auto; }
+    .dlg-cover { max-width: var(--cover-w, 160px); margin-inline: auto; }
     .dlg-body { padding-right: 0; }
     .card-title { font-size: 14px; }
   }
@@ -1007,6 +1008,14 @@ function byId(id) {
   return null;
 }
 
+/* ширина обложки в попапе — как у карточки в списке; карточек нет — не трогаем */
+function syncCoverW() {
+  var c = document.querySelector('#shelf .card .card-cover');
+  if (!c) return;
+  var w = Math.round(c.getBoundingClientRect().width);
+  if (w > 0) dialog.style.setProperty('--cover-w', w + 'px');
+}
+
 function fillDialog(b) {
   var seriesName = b.s ? SERIES[b.s[0]] : '';
   document.getElementById('d-eyebrow').textContent =
@@ -1046,6 +1055,7 @@ function fillDialog(b) {
              '</button>';
     }).join('');
   }
+  syncCoverW();
 }
 
 function openDialog(id) {
