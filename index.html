@@ -312,9 +312,10 @@
   .filter-toggle:hover { border-color: var(--fg); }
   .filter-toggle.on { background: var(--fg); border-color: var(--fg); color: var(--cov-ink); }
 
-  /* строка действий панели: «Сбросить» прижата вправо */
-  .filter-actions { display: flex; justify-content: flex-end; }
+  /* «Сбросить» — на одной строке с фильтром издательства, прижата вправо */
   .filter-reset {
+    flex: none;
+    margin-left: auto;
     padding: 5px 12px;
     border-radius: 999px;
     border: 1px solid var(--border);
@@ -585,6 +586,9 @@
     }
     .dlg-prev { grid-area: prev; border-right: 1px solid var(--border); }
     .dlg-next { grid-area: next; }
+    /* на телефоне строка чипов узкая — «Сбросить» уходит строкой над ними */
+    .filter-row-pub { flex-wrap: wrap; row-gap: 10px; }
+    .filter-reset { order: -1; flex: 0 0 100%; margin-left: 0; text-align: right; }
   }
   @media (prefers-reduced-motion: reduce) {
     * { transition: none !important; }
@@ -630,10 +634,10 @@
     </div>
 
     <div class="filters" id="filters" hidden>
-      <div class="filter-actions"><button class="filter-reset" id="f-reset" type="button" disabled>Сбросить</button></div>
-      <div class="filter-row">
+      <div class="filter-row filter-row-pub">
         <span class="filter-label">Издательство</span>
         <div class="chip-row" id="f-pub" role="group" aria-label="Фильтр по издательству"></div>
+        <button class="filter-reset" id="f-reset" type="button" disabled>Сбросить</button>
       </div>
       <div class="filter-row">
         <span class="filter-label">Год</span>
