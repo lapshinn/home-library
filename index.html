@@ -405,37 +405,6 @@
     margin-top: -4px;
   }
 
-  /* ─── ячейка полки: карточка + кнопка «Поделиться» ────────────────── */
-  .cell {
-    display: flex; flex-direction: column;
-    min-width: 0;  /* как у карточки: сетка может сжимать, текст — обрезаться */
-  }
-  .cell .card { width: 100%; }  /* карточка тянется на всю ячейку — вид прежний */
-  /* тёмная кнопка-«пилюля», как выбранный чип и основная кнопка сайта: видна с первого взгляда.
-     Два «тихих» варианта (ссылка цветом автора, бледная рамка) владелец не замечал: «не вижу кнопки» */
-  .card-share {
-    position: relative;  /* точка отсчёта для расширенной зоны нажатия ::after */
-    align-self: flex-start;
-    margin-top: 10px;
-    padding: 7px 16px;
-    border: 0;
-    border-radius: 999px;
-    background: var(--fg);
-    color: var(--cov-ink);
-    font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3;
-    text-align: center;
-    box-shadow: 0 6px 14px -8px color-mix(in oklch, var(--fg) 70%, transparent);
-    transition: filter 0.15s ease, background-color 0.15s ease;
-  }
-  .card-share:hover { filter: brightness(1.35); }
-  .card-share:active { filter: brightness(1.6); }
-  .card-share:focus-visible { border-radius: 999px; }  /* рамка фокуса идёт по пилюле, а не квадратом */
-  .card-share.is-done { background: var(--accent); filter: none; }
-  /* зона нажатия ~43px по высоте: торчит только в свободные зазоры полки,
-     на автора и соседние карточки не наползает (зазор полки 14px — зоны по 4px) */
-  .card-share::after { content: ''; position: absolute; inset: -4px -4px -8px; }
-  @media (max-width: 640px) { .card-share { margin-top: 9px; padding: 6px 12px; font-size: 12.5px; } }
-
   /* ─── пустой результат ───────────────────────────────────────────── */
   .empty { text-align: center; padding: 72px 20px 96px; }
   .empty svg { width: 40px; height: 40px; margin: 0 auto 16px; color: var(--muted); }
@@ -517,6 +486,30 @@
     margin-bottom: 6px;
   }
   .dlg-authors { font-size: 15px; color: var(--muted); margin-bottom: 18px; }
+  /* «Поделиться» под автором — тёмная кнопка-«пилюля», как выбранный чип и основная кнопка сайта:
+     два «тихих» варианта (ссылка цветом автора, бледная рамка) владелец не замечал: «не вижу кнопки».
+     Кнопка только здесь, в окне книги; в карточках каталога её нет (решение владельца 17.12.2026) */
+  .dlg-share {
+    position: relative;  /* точка отсчёта для расширенной зоны нажатия ::after */
+    display: block; width: fit-content;
+    margin-bottom: 18px;
+    padding: 7px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--fg);
+    color: var(--cov-ink);
+    font: inherit; font-size: 13px; font-weight: 600; line-height: 1.3;
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 6px 14px -8px color-mix(in oklch, var(--fg) 70%, transparent);
+    transition: filter 0.15s ease, background-color 0.15s ease;
+  }
+  .dlg-share:hover { filter: brightness(1.35); }
+  .dlg-share:active { filter: brightness(1.6); }
+  .dlg-share:focus-visible { border-radius: 999px; }  /* рамка фокуса идёт по пилюле, а не квадратом */
+  .dlg-share.is-done { background: var(--accent); filter: none; }
+  /* зона нажатия ~43px по высоте — удобно нажимать на телефоне; вокруг кнопки свободные поля окна */
+  .dlg-share::after { content: ''; position: absolute; inset: -6px; }
   .dlg-meta {
     display: flex; flex-wrap: wrap; gap: 10px 26px;
     margin: 0 0 18px; padding: 14px 0;
@@ -608,6 +601,7 @@
     }
     .dlg-cover { max-width: var(--cover-w, 160px); margin-inline: auto; }
     .dlg-body { padding-right: 0; }
+    .dlg-share { padding: 6px 12px; font-size: 12.5px; }
     .card-title { font-size: 14px; }
     .dlg-nav {
       position: static; transform: none;
@@ -739,6 +733,7 @@
       <div class="dlg-body">
         <h2 class="dlg-title" id="d-title"></h2>
         <p class="dlg-authors" id="d-authors"></p>
+        <button class="dlg-share" id="d-share" type="button">Поделиться</button>
         <dl class="dlg-meta">
           <div><dt>Издательство</dt><dd id="d-pub"></dd></div>
           <div><dt>Год</dt><dd id="d-year" class="num"></dd></div>
@@ -925,18 +920,6 @@ function cardHtml(b) {
            '<span class="card-author">' + b.a.join(', ') + '</span>' +
          '</button>';
 }
-/* экранирование текста для атрибута (название книги в aria-label ссылки) */
-function escAttr(s) {
-  return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-}
-/* ячейка полки: карточка + ссылка «Поделиться» отдельной строкой под ней;
-   кнопку в кнопку вложить нельзя, поэтому карточку обёртывает .cell */
-function cellHtml(b) {
-  return '<div class="cell">' + cardHtml(b) +
-           '<button class="card-share" type="button" data-id="' + b.id + '"' +
-             ' aria-label="Поделиться: ' + escAttr(b.t) + '">Поделиться</button>' +
-         '</div>';
-}
 
 function plural(n, one, few, many) {
   if (n % 100 >= 11 && n % 100 <= 14) return many;
@@ -949,7 +932,7 @@ function applyList(reset) {
   if (reset) { shown = 0; shelf.innerHTML = ''; }
   var next = currentList.slice(shown, shown + BATCH);
   shown += next.length;
-  shelf.insertAdjacentHTML('beforeend', next.map(cellHtml).join(''));
+  shelf.insertAdjacentHTML('beforeend', next.map(cardHtml).join(''));
 }
 
 function updateChrome(query, total) {
@@ -1188,6 +1171,11 @@ function syncCoverW() {
 }
 
 function fillDialog(b) {
+  /* «Скопировано» относится к прошлой книге — при листании возвращаем «Поделиться» */
+  if (shareTimer && currentId !== b.id) {
+    clearTimeout(shareTimer); shareTimer = null;
+    shareBtn.textContent = 'Поделиться'; shareBtn.classList.remove('is-done');
+  }
   currentId = b.id;
   var seriesName = b.s ? SERIES[b.s[0]] : '';
   document.getElementById('d-title').textContent = b.t;
@@ -1297,7 +1285,7 @@ function closeDialog() {
   if (btn) btn.focus(); /* фокус сам прокрутит полку к карточке */
 }
 
-/* ─── «Поделиться» в карточке: копирование текста о книге ────────── */
+/* ─── «Поделиться» в окне книги: копирование текста о книге ────────── */
 function shareText(b) {
   var lines = [
     'Название: ' + b.t,
@@ -1306,29 +1294,30 @@ function shareText(b) {
   if (b.an) lines.push('Описание: ' + b.an);  /* без аннотации строки нет */
   return lines.join('\n');
 }
-function shareBook(btn) {
-  var b = byId(btn.dataset.id);
+var shareBtn = document.getElementById('d-share');
+var shareTimer = null;  /* отсчёт «Скопировано» → «Поделиться» */
+function shareBook() {
+  var b = byId(currentId);
   if (!b) return;
   copyText(shareText(b), function () {
-    btn.textContent = 'Скопировано';
-    btn.classList.add('is-done');
-    if (btn.shareTimer) clearTimeout(btn.shareTimer);  /* повторное нажатие перезапускает отсчёт */
-    btn.shareTimer = setTimeout(function () {
-      btn.textContent = 'Поделиться';
-      btn.classList.remove('is-done');
-      btn.shareTimer = null;
+    shareBtn.textContent = 'Скопировано';
+    shareBtn.classList.add('is-done');
+    if (shareTimer) clearTimeout(shareTimer);  /* повторное нажатие перезапускает отсчёт */
+    shareTimer = setTimeout(function () {
+      shareBtn.textContent = 'Поделиться';
+      shareBtn.classList.remove('is-done');
+      shareTimer = null;
     }, 1600);
   }, function () {
-    if (btn.shareTimer) { clearTimeout(btn.shareTimer); btn.shareTimer = null; }
-    btn.textContent = 'Поделиться';  /* «Скопировано» не показываем — копирования не было */
-    btn.classList.remove('is-done');
+    if (shareTimer) { clearTimeout(shareTimer); shareTimer = null; }
+    shareBtn.textContent = 'Поделиться';  /* «Скопировано» не показываем — копирования не было */
+    shareBtn.classList.remove('is-done');
     window.prompt('Скопируйте текст вручную (Ctrl+C):', shareText(b));
   });
 }
+shareBtn.addEventListener('click', shareBook);
 
 shelf.addEventListener('click', function (e) {
-  var share = e.target.closest('.card-share');  /* «Поделиться» — окно книги не открывает */
-  if (share) { shareBook(share); return; }
   var card = e.target.closest('.card');
   if (card) openDialog(card.dataset.id);
 });
